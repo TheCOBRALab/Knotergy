@@ -131,6 +131,9 @@ struct all_mod_params {
         build_lookup();
     }
 
+    // The lookup tables point into mod_params_, so a copy builds its own (AllParams keeps a copy).
+    all_mod_params(const all_mod_params& other) : mod_params_(other.mod_params_) { build_lookup(); }
+
     [[nodiscard]] const std::vector<modified_base_param>& get_all_params() const {
         return mod_params_;
     }

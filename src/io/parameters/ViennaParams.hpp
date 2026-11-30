@@ -99,7 +99,9 @@ static const uint32_t BigEndianMarker = 0x01020304;
 
 struct ParamCacheHeader {
     char magic[8] = {'V', 'R', 'N', 'A', 'P', 'R', 'M', '1'};
-    std::uint32_t cache_version = 1;
+    // 2: files written with ThermoRNA 0.2.2 or older could hold the parameters of the parameter
+    // file that was loaded before them in the same run.
+    std::uint32_t cache_version = 2;
     std::uint32_t param_struct_size = sizeof(viennarna::vrna_param_t);
     std::uint32_t md_struct_size = sizeof(viennarna::vrna_md_t);
     std::uint32_t endian_marker = BigEndianMarker;

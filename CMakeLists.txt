@@ -14,10 +14,19 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 
+# Knotergy is either the project that is being built, or a dependency of it (FetchContent or
+# add_subdirectory). CMAKE_SOURCE_DIR is the folder of the project that is being built, so
+# Knotergy's own files are found from CMAKE_CURRENT_SOURCE_DIR.
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+    set(KNOTERGY_IS_TOP_LEVEL ON)
+else()
+    set(KNOTERGY_IS_TOP_LEVEL OFF)
+endif()
+
 # Define a global compile definition for the source directory,
 # so it can be used in both the library and tests
 add_compile_definitions(
-    KNOTERGY_SOURCE_DIR="${CMAKE_SOURCE_DIR}"
+    KNOTERGY_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
 )
 
 # ------------------------- External Dependencies -------------------------
@@ -72,7 +81,7 @@ set(THERMORNA_RNASTRUCTURE ON CACHE BOOL "" FORCE)
 
 FetchContent_Declare(ThermoRNA
     GIT_REPOSITORY https://github.com/TheCOBRALab/ThermoRNA.git
-    GIT_TAG        v0.2.2
+    GIT_TAG        v0.2.3
 )
 
 fetch_dependency(ThermoRNA)
@@ -134,9 +143,11 @@ endif()
 # -------------------------------------------------------------------
 option(BUILD_TESTING "Build unit tests" ON)
 
-if (NOT BUILD_TESTING)
+if(NOT KNOTERGY_IS_TOP_LEVEL)
+    # The tests are for Knotergy's own build, not for a project that uses it.
+elseif (NOT BUILD_TESTING)
     message(STATUS "Unit tests are disabled. To enable them, set -DBUILD_TESTING=ON")
-elseif(EXISTS "${CMAKE_SOURCE_DIR}/test/googletest/CMakeLists.txt")
+elseif(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test/googletest/CMakeLists.txt")
     enable_testing()
     add_subdirectory(test)
     add_subdirectory(test/googletest)
@@ -165,16 +176,17 @@ endif()
 
 # ------------------------- Source Files -------------------------
 file(GLOB_RECURSE KnotergySources
-    ${CMAKE_SOURCE_DIR}/src/io/*.cpp
-    ${CMAKE_SOURCE_DIR}/src/preprocessing/*.cpp
-    ${CMAKE_SOURCE_DIR}/src/loop_tree/*.cpp
-    ${CMAKE_SOURCE_DIR}/src/energy/*.cpp
-    ${CMAKE_SOURCE_DIR}/src/utils/*.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/io/*.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/preprocessing/*.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/loop_tree/*.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/energy/*.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/utils/*.cpp
 )
 
 add_library(KnotergyLib ${KnotergySources})
+add_library(Knotergy::Knotergy ALIAS KnotergyLib)
 
-target_include_directories(KnotergyLib PUBLIC ${CMAKE_SOURCE_DIR}/src)
+target_include_directories(KnotergyLib PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
 # ------------------------- Link Libraries -------------------------
 target_link_libraries(KnotergyLib
@@ -183,6 +195,17 @@ target_link_libraries(KnotergyLib
     uni-algo::uni-algo
     ThermoRNA::ThermoRNA
 )
+
+# The parameter files are looked up next to the sources or in <prefix>/share/knotergy
+# (FileUtils::resolve_data_path), so they are installed with every project that has the library.
+install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/params DESTINATION share/knotergy)
+
+# As a dependency, Knotergy is the library above and nothing else: no executable, no tests and no
+# format targets, which would clash with those of the project that is being built.
+if(NOT KNOTERGY_IS_TOP_LEVEL)
+    return()
+endif()
+
 # ------------------------ OpenMP Support -------------------------
 find_package(OpenMP QUIET)
 
@@ -229,7 +252,6 @@ endif()
 
 # ------------------------- Install -------------------------
 install(TARGETS ${PROJECT_NAME} RUNTIME DESTINATION bin)
-install(DIRECTORY ${CMAKE_SOURCE_DIR}/params DESTINATION share/knotergy)
 
 # -------------------------------------------------------------------
 #                         clang-format

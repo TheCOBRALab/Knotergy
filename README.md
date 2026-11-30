@@ -240,3 +240,35 @@ Without `-e`, no rounding is applied. Using `-e` without a value selects Banker'
 
 - `-T`, `--temp`  
   Calculate energies at set temperature (default 37°C)
+
+---
+
+## Using Knotergy in a folding program
+
+Knotergy can supply the loop energies of a program that predicts structures
+([HFold](https://github.com/TheCOBRALab/HFold) does this). In that program's `CMakeLists.txt`:
+
+```cmake
+include(FetchContent)
+FetchContent_Declare(Knotergy
+    GIT_REPOSITORY https://github.com/TheCOBRALab/Knotergy.git
+    GIT_TAG        main
+)
+FetchContent_MakeAvailable(Knotergy)
+target_link_libraries(MyProgram PRIVATE Knotergy::Knotergy)
+```
+
+Only the library is built then, without the executable and the tests. The program loads the
+parameters, names the energy models and hands over the sequence. `knotergy::FoldingEnergy`
+answers for the models that were selected and for the modified bases of the sequence:
+
+```c++
+#include <energy/FoldingEnergy.hpp>
+
+knotergy::AllParams params(mod_params, pk_params, vienna_params, rnastructure_params,
+                           knotergy::PKFreeEnergyModel::ViennaRNA2, knotergy::PKEnergyModel::DP09);
+knotergy::FoldingEnergy energy(sequence, params);
+if (energy.can_pair(i, j)) e = energy.hairpin(i, j);  // positions are 0-based
+```
+
+`src/energy/FoldingEnergy.hpp` describes its functions.
