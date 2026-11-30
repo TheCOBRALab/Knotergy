@@ -5,21 +5,19 @@
 namespace knotergy {
 ProcessedRNAEntry RNAProcessor::process_rna(RNAEntry rna, const all_mod_params& modified_params,
                                             Convert convert) {
+    if (rna.structure.empty()) {
+        std::cerr << WARNING << "RNA structure for " << rna.name
+                  << " is empty. Using process_rna_sequence_only() instead.\n";
+        return process_rna_sequence_only(rna, modified_params, convert);
+    }
+
     bool has_modified_bases = false;
     std::string unmodified_sequence;
     std::vector<std::string_view> mod_sequence;
     std::string& raw_sequence = rna.sequence;
     std::string& structure = rna.structure;
 
-    if (convert == Convert::TtoU) {
-        for (char& base : raw_sequence) {
-            if (base == 'T') base = 'U';
-        }
-    } else if (convert == Convert::UtoT) {
-        for (char& base : raw_sequence) {
-            if (base == 'U') base = 'T';
-        }
-    }
+    convert_sequence(rna, convert);
 
     // Helper lambda to validate that the sequence length matches the structure length
     auto validate_sequence_structure_length = [&](std::size_t sequence_length) {
@@ -66,6 +64,51 @@ ProcessedRNAEntry RNAProcessor::process_rna(RNAEntry rna, const all_mod_params& 
                              std::move(unpaired_prefix_sum),
                              has_modified_bases};
 };
+
+ProcessedRNAEntry RNAProcessor::process_rna_sequence_only(RNAEntry rna,
+                                                          const all_mod_params& modified_params,
+                                                          Convert convert) {
+    bool has_modified_bases = false;
+    std::string unmodified_sequence;
+    std::vector<std::string_view> mod_sequence;
+    std::string& raw_sequence = rna.sequence;
+
+    convert_sequence(rna, convert);
+
+    // Modified bases present
+    if (!modified_params.empty()) {
+        mod_sequence = ProcessedRNAEntry::parse_modified_sequence(raw_sequence);
+        unmodified_sequence = compute_unmodified_sequence(mod_sequence, modified_params, rna.size(),
+                                                          has_modified_bases);
+    }
+
+    // No modified bases present
+    else {
+        // Check for invalid bases in the input sequence
+        for (char base : rna.sequence) {
+            if (!is_unmodified_base(base)) {
+                THROW_ERROR("Sequence contains invalid base: '" + std::string(1, base) + "'");
+                break;
+            }
+        }
+
+        unmodified_sequence = rna.sequence;
+    }
+
+    return ProcessedRNAEntry{std::move(rna), std::move(unmodified_sequence), has_modified_bases};
+};
+
+void RNAProcessor::convert_sequence(RNAEntry& rna, Convert convert) {
+    if (convert == Convert::TtoU) {
+        for (char& base : rna.sequence) {
+            if (base == 'T') base = 'U';
+        }
+    } else if (convert == Convert::UtoT) {
+        for (char& base : rna.sequence) {
+            if (base == 'U') base = 'T';
+        }
+    }
+}
 
 // ([...)] = 5, 6, -1, -1, -1, 0, 1
 std::vector<std::size_t> RNAProcessor::compute_pair_table(

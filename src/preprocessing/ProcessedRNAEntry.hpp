@@ -109,6 +109,29 @@ class ProcessedRNAEntry {
         }
     }
 
+    // Sequence-only constructor (no structure, no annotations)
+    ProcessedRNAEntry(std::string name, std::string raw_sequence, std::string unmodified_sequence,
+                      bool has_modified_bases)
+        : name_{std::move(name)},
+          raw_sequence_{std::move(raw_sequence)},
+          sequence_{std::move(unmodified_sequence)},
+          has_modified_bases_{has_modified_bases} {
+        if (has_modified_bases) {
+            mod_sequence_views_ = parse_modified_sequence(raw_sequence_);
+        }
+    }
+
+    // Sequence-only constructor (no structure, no annotations)
+    ProcessedRNAEntry(RNAEntry rna, std::string unmodified_sequence, bool has_modified_bases)
+        : name_{std::move(rna.name)},
+          raw_sequence_{std::move(rna.sequence)},
+          sequence_{std::move(unmodified_sequence)},
+          has_modified_bases_{has_modified_bases} {
+        if (has_modified_bases) {
+            mod_sequence_views_ = parse_modified_sequence(raw_sequence_);
+        }
+    }
+
     /**
      * @brief Move assignment operator (ProcessedRNAEntry a = std::move(b);)
      *

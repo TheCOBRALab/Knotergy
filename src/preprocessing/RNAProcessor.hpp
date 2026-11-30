@@ -35,6 +35,13 @@ class RNAProcessor {
     static ProcessedRNAEntry process_rna(RNAEntry rna, const all_mod_params& modified_params = {},
                                          Convert convert = Convert::None);
 
+    // Parses an RNAEntry with only sequence (no structure) and returns a ProcessedRNAEntry.
+    static ProcessedRNAEntry process_rna_sequence_only(RNAEntry rna,
+                                                       const all_mod_params& modified_params = {},
+                                                       Convert convert = Convert::None);
+
+    static void convert_sequence(RNAEntry& rna, Convert convert);
+
     /**
      * @brief Compute base-pair indices from a structure string.
      *
