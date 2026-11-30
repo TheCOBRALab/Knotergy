@@ -219,11 +219,12 @@ class ProcessedRNAEntry {
      * @param from Start index (inclusive).
      * @param to End index (exclusive).
      * @return Number of unpaired bases between from and to.
-     * @throws std::out_of_range if indices are out of bounds.
+     * @throws DetailedException if indices are out of bounds.
      */
     [[nodiscard]] int get_unpaired_count(std::size_t from, std::size_t to) const {
         if (from >= unpaired_prefix_sum_.size() || to >= unpaired_prefix_sum_.size()) {
-            throw std::out_of_range("Index out of range in get_unpaired_count");
+            THROW_ERROR("Index out of range in get_unpaired_count: from = " + std::to_string(from) +
+                        ", to = " + std::to_string(to));
         }
         if (from >= to) return 0;
 

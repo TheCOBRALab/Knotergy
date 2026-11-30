@@ -1,8 +1,5 @@
 #include "FileUtils.hpp"
 
-#include "io/output/colors.hpp"
-
-#include <iostream>
 #include <stack>
 
 namespace knotergy {
@@ -39,12 +36,11 @@ std::string FileUtils::resolve_data_path(const std::string& path, bool check_exi
     if (running_in_conda) {
         const std::string conda_path =
             join_path(join_path(std::string(conda_prefix), "share/knotergy"), path);
-        msg << "Checked conda path: " << conda_path;
+        msg << ". Checked conda path: " << conda_path;
     }
 
     // THROW_ERROR(msg.str());
-    // Warn
-    std::cerr << WARNING << msg.str() << "\n";
+    PRINT_WARNING(msg.str());
     return "";
 }
 
@@ -108,8 +104,7 @@ std::vector<std::string> FileUtils::get_files_in_dir(const std::string& dir, boo
 
         DIR* d = ::opendir(current_dir.c_str());
         if (!d) {
-            throw std::runtime_error("opendir failed: " + current_dir + " (" +
-                                     std::strerror(errno) + ")");
+            THROW_ERROR("opendir failed: " + current_dir + " (" + std::strerror(errno) + ")");
         }
 
         // Read entries

@@ -7,7 +7,6 @@
 #include "utils/common.hpp"
 
 #include <cmath>
-#include <iostream>
 
 namespace knotergy {
 
@@ -230,9 +229,9 @@ double DirksPierce2009::pk_innermost_energy(PKBasePair& bp, const vrna_md_param&
     std::size_t size = bp.j - bp.i - 1;
 
     if (size <= 30 && vp.p->hairpin[size] == INF) {
-        std::cout << WARNING << "Band with borders (" << bp.i + 1 << ", " << bp.j + 1
-                  << ") are too close (usually < 3 base pairs), resulting in infinite energy."
-                  << std::endl;
+        PRINT_WARNING("Band with borders (" + std::to_string(bp.i + 1) + ", " +
+                      std::to_string(bp.j + 1) +
+                      ") are too close (usually < 3 base pairs), resulting in infinite energy.");
         bp.is_inf = true;
         return INF;
     }

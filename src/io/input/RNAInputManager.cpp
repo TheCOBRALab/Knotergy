@@ -45,12 +45,12 @@ std::vector<RNAEntry> RNAInputManager::get_all_inputs(const std::string& input_f
     enum class ParserState { UNINITIALIZED, NAME, SEQUENCE, STRUCTURE };
 
     if (!FileUtils::file_exists(file)) {
-        THROW_ERROR("Error: Input file not found: " + file);
+        THROW_ERROR("Input file not found: " + file);
     }
 
     std::ifstream in(file);
     if (!in.is_open()) {
-        THROW_ERROR("Error: Unable to open file: " + file);
+        THROW_ERROR("Unable to open file: " + file);
     }
 
     std::string line;
@@ -70,7 +70,7 @@ std::vector<RNAEntry> RNAInputManager::get_all_inputs(const std::string& input_f
         // Name and Uninitialized must start with a header line indicator
         if ((state == ParserState::NAME || state == ParserState::UNINITIALIZED) &&
             (line[0] != '>')) {
-            THROW_ERROR("Error: Expected '>' at the beginning of the line: " + line +
+            THROW_ERROR("Expected '>' at the beginning of the line: " + line +
                         ". Line number: " + std::to_string(line_number));
         }
 
@@ -94,7 +94,7 @@ std::vector<RNAEntry> RNAInputManager::get_all_inputs(const std::string& input_f
             state = ParserState::NAME;
         } else {
             // Should never reach here
-            THROW_ERROR("Error: Unexpected state. Line number: " + std::to_string(line_number));
+            THROW_ERROR("Unexpected state. Line number: " + std::to_string(line_number));
         }
     }
 

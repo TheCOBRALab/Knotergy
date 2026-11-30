@@ -1,9 +1,7 @@
 #include "ModParams.hpp"
 
-#include "io/output/colors.hpp"
 #include "utils/FileUtils.hpp"
 
-#include <iostream>
 namespace knotergy {
 
 const modified_base_param* all_mod_params::get_modified_base_param(
@@ -65,7 +63,7 @@ std::vector<modified_base_param> ModParams::load_modified_energy_parameters(
 modified_base_param ModParams::parse_modified_base_json(const std::string& jsonFile) {
     std::ifstream f(jsonFile);
     if (!f.is_open()) {
-        THROW_ERROR("Error: Unable to open modified base parameter file: " + jsonFile);
+        THROW_ERROR("Unable to open modified base parameter file: " + jsonFile);
     }
     json data = json::parse(f);
     const json& mod = data.at("modified_base");
@@ -90,8 +88,7 @@ modified_base_param ModParams::parse_modified_base_json(const std::string& jsonF
 
 void ModParams::warn_if_missing(const json& j, const std::string& key, const std::string& file) {
     if (!j.contains(key)) {
-        std::cerr << WARNING << "modified_base missing required key '" << key << "' in file "
-                  << file << std::endl;
+        PRINT_WARNING("modified_base missing required key '" + key + "' in file " + file);
     }
 }
 

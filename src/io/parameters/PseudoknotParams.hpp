@@ -158,9 +158,8 @@ class PseudoknotParams {
             // otherwise use hard-coded defaults.
             bool file_exists = FileUtils::file_exists(default_pk_param_path());
             if (!file_exists) {
-                std::cout << WARNING
-                          << "Default pseudoknot parameter file not found. Using "
-                             "hard-coded defaults.\n";
+                PRINT_WARNING(
+                    "Default pseudoknot parameter file not found. Using hard-coded defaults.");
             }
 
             pk_param pkp =
@@ -200,7 +199,7 @@ class PseudoknotParams {
                                                 RoundMethod round_method = RoundMethod::None) {
         std::ifstream f(jsonFile);
         if (!f.is_open()) {
-            THROW_ERROR("Error: Unable to open pseudoknot parameter file: " + jsonFile);
+            THROW_ERROR("Unable to open pseudoknot parameter file: " + jsonFile);
         }
 
         json data = json::parse(f);

@@ -1,13 +1,13 @@
 #include "RNAProcessor.hpp"
 
-#include <sstream>
+#include <string>
 
 namespace knotergy {
 ProcessedRNAEntry RNAProcessor::process_rna(RNAEntry rna, const all_mod_params& modified_params,
                                             Convert convert) {
     if (rna.structure.empty()) {
-        std::cerr << WARNING << "RNA structure for " << rna.name
-                  << " is empty. Using process_rna_sequence_only() instead.\n";
+        PRINT_WARNING("RNA structure for " + rna.name +
+                      " is empty. Using process_rna_sequence_only() instead.");
         return process_rna_sequence_only(rna, modified_params, convert);
     }
 
@@ -183,17 +183,13 @@ std::vector<std::size_t> RNAProcessor::compute_pair_table(
 
             // Validate pair_table if sequence information is available
             if (check_pairs && !can_pair(unmodified_sequence[j], unmodified_sequence[i])) {
-                std::ostringstream warning;
-                if (have_mod_seq) {
-                    warning << WARNING << " Base pair '" << mod_sequence[j] << "' can't pair with '"
-                            << mod_sequence[i] << "' at indices " << j << ", " << i
-                            << ANSI_COLOR_RESET << '\n';
-                } else {
-                    warning << WARNING << " Base pair '" << unmodified_sequence[j]
-                            << "' can't pair with '" << unmodified_sequence[i] << "' at indices "
-                            << j << ", " << i << ANSI_COLOR_RESET << '\n';
-                }
-                std::cerr << warning.str();
+                // Name the bases as the user wrote them, modified ones included
+                auto base_at = [&](std::size_t k) {
+                    return have_mod_seq ? std::string(mod_sequence[k])
+                                        : std::string(1, unmodified_sequence[k]);
+                };
+                PRINT_WARNING("Base pair '" + base_at(j) + "' can't pair with '" + base_at(i) +
+                              "' at indices " + std::to_string(j) + ", " + std::to_string(i));
             }
 
             continue;

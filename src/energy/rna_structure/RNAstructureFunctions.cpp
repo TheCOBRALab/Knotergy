@@ -6,8 +6,6 @@
 #include <RNAstructure/eval/loop_element.hpp>
 #include <RNAstructure/eval/multibranch.hpp>
 
-#include <iostream>
-
 namespace knotergy {
 
 namespace {
@@ -144,9 +142,9 @@ int RNAstructureFunctions::hairpin_energy(std::size_t i, std::size_t j, const st
     const std::size_t size = j - i - 1;
 
     if (size < 3) {
-        std::cerr
-            << "Warning: Hairpin loop size is too small (usually < 3). Infinite Energy. Pairing: "
-            << sequence[i] << "-" << sequence[j] << " i: " << i << ", j: " << j << std::endl;
+        PRINT_WARNING("Hairpin loop size is too small (usually < 3). Infinite Energy. Pairing: " +
+                      std::string(1, sequence[i]) + "-" + std::string(1, sequence[j]) +
+                      " i: " + std::to_string(i) + ", j: " + std::to_string(j));
         is_inf = true;
         return INF;
     }

@@ -1,6 +1,5 @@
 #include "ViennaParams.hpp"
 
-#include "io/output/colors.hpp"
 #include "utils/common.hpp"
 
 #include <ViennaRNA/model.hpp>
@@ -165,9 +164,9 @@ vrna_md_param ViennaParams::load_energy_parameters(const std::string& paramFile,
     } else {
         // If the default param path was not found, fall back to built-in Turner 2004 parameters.
         // This should never fail since it's hardcoded into ViennaRNA.
-        std::cout << WARNING
-                  << " Default RNA parameter file not found, falling back to built-in Turner 2004 "
-                     "parameters.\n";
+        PRINT_WARNING(
+            "Default RNA parameter file not found, falling back to built-in Turner 2004 "
+            "parameters.");
         source_kind = SourceKind::BuiltinRNA;
         cache_key = "builtin:rna_Turner2004";
 
