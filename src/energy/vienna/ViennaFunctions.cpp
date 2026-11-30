@@ -146,9 +146,9 @@ int ViennaFunctions::multibranch_energy(const LoopNode& node, const ProcessedRNA
     // ------------------ Closing Pair Energy ------------------
     unsigned int pair_type =
         ViennaUtils::reverse_pair_type(sequence[node.begin], sequence[node.end], vp.md);
-    auto [n5d, n3d] = ViennaUtils::encode_inner_dangles(node.begin, node.end, pRNA, vp.md);
+    auto [n3d, n5d] = ViennaUtils::encode_inner_dangles(node.begin, node.end, pRNA, vp.md);
 
-    energy += viennarna::vrna_E_multibranch_stem(pair_type, n3d, n5d, vp.p);
+    energy += viennarna::vrna_E_multibranch_stem(pair_type, n5d, n3d, vp.p);
 
     // ------------------ Child Stems Energy ------------------
     for (const LoopNode* child : node.children) {

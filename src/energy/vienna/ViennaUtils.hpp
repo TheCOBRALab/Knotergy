@@ -100,11 +100,11 @@ class ViennaUtils {
             return std::make_tuple(-1, -1);
         }
 
-        bool has_5d_dangle_in = (pair_table[i + 1] == NULL_INDEX || (md.dangles == 2));
-        bool has_3d_dangle_in = (pair_table[j - 1] == NULL_INDEX || (md.dangles == 2));
+        bool has_3d_dangle_in = (pair_table[i + 1] == NULL_INDEX || (md.dangles == 2));
+        bool has_5d_dangle_in = (pair_table[j - 1] == NULL_INDEX || (md.dangles == 2));
 
-        int encoded_i = has_5d_dangle_in ? fast_nucleotide_encode(sequence[i + 1]) : -1;
-        int encoded_j = has_3d_dangle_in ? fast_nucleotide_encode(sequence[j - 1]) : -1;
+        int encoded_i = has_3d_dangle_in ? fast_nucleotide_encode(sequence[i + 1]) : -1;
+        int encoded_j = has_5d_dangle_in ? fast_nucleotide_encode(sequence[j - 1]) : -1;
         return std::make_tuple(encoded_i, encoded_j);
     }
 

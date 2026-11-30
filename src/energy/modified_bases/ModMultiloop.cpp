@@ -49,10 +49,10 @@ ModDiffs ModMultiloop::get_multiloop_diffs(const LoopNode& node, const Processed
 
         type = ViennaUtils::reverse_pair_type(sequence[node.begin], sequence[node.end], vp.md);
 
-        std::tie(n5d, n3d) = ViennaUtils::encode_inner_dangles(node.begin, node.end, pRNA, vp.md);
+        std::tie(n3d, n5d) = ViennaUtils::encode_inner_dangles(node.begin, node.end, pRNA, vp.md);
 
         const ModDiffs d = ModBaseUtils::get_mod_diffs(
-            node, n3d, n5d, type, unique_mod_bases, mod_sequence, vp, mp, kIsExternal, kIsClosing);
+            node, n5d, n3d, type, unique_mod_bases, mod_sequence, vp, mp, kIsExternal, kIsClosing);
         return ModDiffs(d.terminalAU, d.mismatch, d.n3d, d.n5d);
     }
 
@@ -87,9 +87,9 @@ int ModMultiloop::multiloop_dangle_0_2_energy(const LoopNode& node, const Proces
         const unsigned int type =
             ViennaUtils::reverse_pair_type(sequence[node.begin], sequence[node.end], vp.md);
 
-        auto [n5d, n3d] = ViennaUtils::encode_inner_dangles(node.begin, node.end, pRNA, vp.md);
+        auto [n3d, n5d] = ViennaUtils::encode_inner_dangles(node.begin, node.end, pRNA, vp.md);
 
-        energy += mod_multibranch_stem(node, n3d, n5d, type, pRNA.get_modified_sequence(), vp, mp,
+        energy += mod_multibranch_stem(node, n5d, n3d, type, pRNA.get_modified_sequence(), vp, mp,
                                        kIsClosing);
     }
 

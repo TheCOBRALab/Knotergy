@@ -121,15 +121,15 @@ DangleSet Dangle1::get_ml_closing_dangle_energy(const LoopNode& node, const Proc
     std::size_t pi = node.begin;
     std::size_t pj = node.end;
 
-    auto [n5d, n3d] = ViennaUtils::encode_inner_dangles(pi, pj, pRNA, vp.md);
+    auto [n3d, n5d] = ViennaUtils::encode_inner_dangles(pi, pj, pRNA, vp.md);
     unsigned int pair_type = ViennaUtils::reverse_pair_type(sequence[pi], sequence[pj], vp.md);
 
     // closing pair dangles
     DangleSet ml_dangle{
         viennarna::vrna_E_multibranch_stem(pair_type, -1, -1, vp.p),   // No dangle
-        viennarna::vrna_E_multibranch_stem(pair_type, -1, n5d, vp.p),  // Left dangle
-        viennarna::vrna_E_multibranch_stem(pair_type, n3d, -1, vp.p),  // Right dangle
-        viennarna::vrna_E_multibranch_stem(pair_type, n3d, n5d, vp.p)  // Both dangles
+        viennarna::vrna_E_multibranch_stem(pair_type, -1, n3d, vp.p),  // Left dangle
+        viennarna::vrna_E_multibranch_stem(pair_type, n5d, -1, vp.p),  // Right dangle
+        viennarna::vrna_E_multibranch_stem(pair_type, n5d, n3d, vp.p)  // Both dangles
     };
 
     return ml_dangle;

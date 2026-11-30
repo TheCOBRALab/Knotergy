@@ -87,14 +87,14 @@ std::vector<MultiloopStem> CoaxialStacking::populate_multiloop_stems(const LoopN
     }
 
     // The multiloop closing pair is encountered in reverse orientation.
-    auto [n5d_inner, n3d_inner] =
+    auto [n3d_inner, n5d_inner] =
         ViennaUtils::encode_inner_dangles(node.begin, node.end, pRNA, vp.md);
 
     unsigned int r_pair_type =
         ViennaUtils::reverse_pair_type(sequence[node.begin], sequence[node.end], vp.md);
 
-    int dangle5_closing = n3d_inner >= 0 ? vp.p->dangle5[r_pair_type][n3d_inner] : 0;
-    int dangle3_closing = n5d_inner >= 0 ? vp.p->dangle3[r_pair_type][n5d_inner] : 0;
+    int dangle5_closing = n5d_inner >= 0 ? vp.p->dangle5[r_pair_type][n5d_inner] : 0;
+    int dangle3_closing = n3d_inner >= 0 ? vp.p->dangle3[r_pair_type][n3d_inner] : 0;
 
     stems.push_back(MultiloopStem{node.end, node.begin, node.begin, r_pair_type, dangle5_closing,
                                   dangle3_closing});
