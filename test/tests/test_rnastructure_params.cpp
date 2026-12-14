@@ -148,8 +148,8 @@ TEST(RNAstructureParams, EncodesKnotergyGraphemeViews) {
     std::vector<knotergy::modified_base_param> json_params =
         knotergy::ModParams::load_modified_energy_parameters(mod_folder);
     const knotergy::all_mod_params mp{json_params};
-    const knotergy::ProcessedRNAEntry entry =
-        knotergy::RNAProcessor::process_rna(knotergy::RNAEntry("GG6AAPUCC1", "((......))"), mp);
+    const knotergy::ProcessedRNAEntry entry = knotergy::RNAProcessor::process_rna(
+        knotergy::RNAEntry("test", "GG6AAPUCC1", "((......))"), mp);
     ASSERT_TRUE(entry.has_modified_bases());
 
     const std::vector<rs::Code> codes = p.data.encode(entry.get_modified_sequence());

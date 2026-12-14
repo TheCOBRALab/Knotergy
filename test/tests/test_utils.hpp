@@ -38,7 +38,7 @@ inline static double get_energy(std::string sequence, std::string structure, int
     knotergy::all_mod_params mp{mod_params};
 
     // pre-process RNA entry
-    knotergy::RNAEntry rna(sequence, structure);
+    knotergy::RNAEntry rna("test", sequence, structure);
     knotergy::ProcessedRNAEntry processed_rna(
         knotergy::RNAProcessor::process_rna(std::move(rna), mp));
 

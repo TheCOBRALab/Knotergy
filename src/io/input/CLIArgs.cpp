@@ -113,8 +113,13 @@ void print_help() {
         << "      --show-input                      Show the input sequence and structure\n"
         << "      --disable-cache                   Disable parameter caching\n"
         << "      --salt <salt>                     Salt Concentration (default: 1.021)\n"
-        << "      --convertTtoU                        Convert T to U\n"
-        << "      --convertUtoT                        Convert U to T\n"
+        << "      --convertTtoU                     Convert T to U\n"
+        << "      --convertUtoT                     Convert U to T\n"
+        // << "-EM,  --EnergyModel <model>             Specify the energy model to be used (VR or "
+        //    "RS)\n"
+        // << "-PKM, --PseudoknotModel <model>         Specify the pseudoknot model to be used (DP09
+        // "
+        //    "or SK)\n"
         //   << "      --efn2-correction                 Apply efn2 single-bulge correction\n"
         ;
 }
@@ -195,6 +200,31 @@ ParseStatus CLIArgs::parse(int argc, char** argv, CLIArgs& out) {
 
         } else if (arg == "--salt") {
             if (!take_double_value(i, argc, argv, "salt", out.salt)) {
+                return ParseStatus::ExitFailure;
+            }
+        } else if (arg == "-EM" || arg == "--EnergyModel") {
+            std::string model;
+            if (!take_value(i, argc, argv, model)) return ParseStatus::ExitFailure;
+
+            if (model == "VR") {
+                out.pk_free_energy_model = PKFreeEnergyModel::ViennaRNA2;
+            } else if (model == "RS") {
+                out.pk_free_energy_model = PKFreeEnergyModel::efn2;
+            } else {
+                std::cerr << ERROR << " Unknown energy model: " << model << '\n';
+                return ParseStatus::ExitFailure;
+            }
+
+        } else if (arg == "-PKM" || arg == "--PseudoknotModel") {
+            std::string model;
+            if (!take_value(i, argc, argv, model)) return ParseStatus::ExitFailure;
+
+            if (model == "DP09") {
+                out.pk_energy_model = PKEnergyModel::DP09;
+            } else if (model == "SK") {
+                out.pk_energy_model = PKEnergyModel::Hajdin;
+            } else {
+                std::cerr << ERROR << " Unknown pseudoknot model: " << model << '\n';
                 return ParseStatus::ExitFailure;
             }
 

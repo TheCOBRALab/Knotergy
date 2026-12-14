@@ -67,7 +67,7 @@ void expect_same_as_evaluator(const std::string& sequence, knotergy::AllParams& 
     knotergy::EnergyFunctions evaluator(params);
     const FoldingEnergy energy(sequence, params);
     const knotergy::ProcessedRNAEntry rna = knotergy::RNAProcessor::process_rna_sequence_only(
-        knotergy::RNAEntry(sequence, ""), params.mp_);
+        knotergy::RNAEntry("test", sequence, ""), params.mp_);
     const std::string& seq = rna.get_sequence();
     const std::vector<std::string_view>& mods = rna.get_modified_sequence();
     const std::size_t n = seq.size();

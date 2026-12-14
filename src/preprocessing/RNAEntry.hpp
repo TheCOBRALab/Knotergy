@@ -31,13 +31,14 @@ struct RNAEntry {
         : name{rna_name}, sequence{rna_sequence}, structure{rna_structure} {}
 
     /**
-     * @brief Construct an RNA entry with sequence and structure (name defaults to "N/A").
+     * @brief Construct an RNA entry with name and sequence.
      *
+     * @param rna_name    Name or identifier for the RNA.
      * @param rna_sequence Nucleotide sequence.
      * @param rna_structure Dot-bracket structure string.
      */
-    RNAEntry(std::string rna_sequence, std::string rna_structure)
-        : RNAEntry("N/A", rna_sequence, rna_structure) {}
+    RNAEntry(std::string rna_name, std::string rna_sequence)
+        : name{rna_name}, sequence{rna_sequence} {}
 
     /**
      * @brief Get the length of the RNA structure.

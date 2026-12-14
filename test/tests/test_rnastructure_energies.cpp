@@ -38,7 +38,7 @@ knotergy::ProcessedRNAEntry process(const std::string& sequence, const std::stri
     std::vector<knotergy::modified_base_param> json_params =
         knotergy::ModParams::load_modified_energy_parameters(mod_folder);
     const knotergy::all_mod_params mp{json_params};
-    return knotergy::RNAProcessor::process_rna(knotergy::RNAEntry(sequence, structure), mp);
+    return knotergy::RNAProcessor::process_rna(knotergy::RNAEntry("test", sequence, structure), mp);
 }
 
 int hairpin(const knotergy::ProcessedRNAEntry& rna, std::size_t i, std::size_t j,
@@ -1058,9 +1058,9 @@ TEST(EnergyFunctions, DanglesFollowTheSelectedModel) {
         process("GU6NGGACAAAAGUCCNNGGACAAAAGUCCN6AC", multiloop);
     // The same sequences without modified bases, as ViennaRNA alone sees them
     const knotergy::ProcessedRNAEntry plain_rna =
-        knotergy::RNAProcessor::process_rna(knotergy::RNAEntry(rna.get_sequence(), helix));
-    const knotergy::ProcessedRNAEntry plain_closed =
-        knotergy::RNAProcessor::process_rna(knotergy::RNAEntry(closed.get_sequence(), multiloop));
+        knotergy::RNAProcessor::process_rna(knotergy::RNAEntry("test", rna.get_sequence(), helix));
+    const knotergy::ProcessedRNAEntry plain_closed = knotergy::RNAProcessor::process_rna(
+        knotergy::RNAEntry("test", closed.get_sequence(), multiloop));
     const knotergy::all_mod_params no_mods;
 
     knotergy::AllParams vienna_params(mp, pkp, vp, rsp, knotergy::PKFreeEnergyModel::ViennaRNA2);
@@ -1126,9 +1126,9 @@ TEST(EnergyFunctions, MismatchAndTerminalFollowTheSelectedModel) {
     const knotergy::ProcessedRNAEntry end = process("A6GACAAAAGUCUA", helix);
     // The same sequences without modified bases, as ViennaRNA alone sees them
     const knotergy::ProcessedRNAEntry plain_rna =
-        knotergy::RNAProcessor::process_rna(knotergy::RNAEntry(rna.get_sequence(), helix));
-    const knotergy::ProcessedRNAEntry plain_closed =
-        knotergy::RNAProcessor::process_rna(knotergy::RNAEntry(closed.get_sequence(), multiloop));
+        knotergy::RNAProcessor::process_rna(knotergy::RNAEntry("test", rna.get_sequence(), helix));
+    const knotergy::ProcessedRNAEntry plain_closed = knotergy::RNAProcessor::process_rna(
+        knotergy::RNAEntry("test", closed.get_sequence(), multiloop));
     const knotergy::all_mod_params no_mods;
 
     knotergy::AllParams vienna_params(mp, pkp, vp, rsp, knotergy::PKFreeEnergyModel::ViennaRNA2);
@@ -1200,8 +1200,8 @@ TEST(EnergyFunctions, MultibranchFollowsTheSelectedModel) {
     knotergy::LoopFactory factory(rna);
     const knotergy::LoopNode& loop = *factory.get_node_table()[1];
     // The same sequence without modified bases, as ViennaRNA alone sees it
-    const knotergy::ProcessedRNAEntry plain_rna =
-        knotergy::RNAProcessor::process_rna(knotergy::RNAEntry(rna.get_sequence(), structure));
+    const knotergy::ProcessedRNAEntry plain_rna = knotergy::RNAProcessor::process_rna(
+        knotergy::RNAEntry("test", rna.get_sequence(), structure));
     knotergy::LoopFactory plain_factory(plain_rna);
     const knotergy::LoopNode& plain_loop = *plain_factory.get_node_table()[1];
 
@@ -1239,8 +1239,8 @@ TEST(EnergyFunctions, ExternalFollowsTheSelectedModel) {
     knotergy::LoopFactory factory(rna);
     const std::vector<knotergy::LoopNode*>& children = factory.get_root_node().children;
     // The same sequence without modified bases, as ViennaRNA alone sees it
-    const knotergy::ProcessedRNAEntry plain_rna =
-        knotergy::RNAProcessor::process_rna(knotergy::RNAEntry(rna.get_sequence(), structure));
+    const knotergy::ProcessedRNAEntry plain_rna = knotergy::RNAProcessor::process_rna(
+        knotergy::RNAEntry("test", rna.get_sequence(), structure));
     knotergy::LoopFactory plain_factory(plain_rna);
 
     knotergy::AllParams vienna_params(mp, pkp, vp, rsp, knotergy::PKFreeEnergyModel::ViennaRNA2);

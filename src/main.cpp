@@ -22,7 +22,7 @@
 namespace {
 
 // ------------- Parameter loading helper functions ----------------
-knotergy::vrna_md_param load_vienna_params(const knotergy::CLIArgs& args) {
+knotergy::vrna_md_param load_pkfree_params(const knotergy::CLIArgs& args) {
     return knotergy::ViennaParams::load_energy_parameters(
         args.vienna_param_file, args.dangle, args.temperature, args.salt, args.disable_cache);
 }
@@ -33,6 +33,12 @@ knotergy::pk_param load_pseudoknot_params(const knotergy::CLIArgs& args) {
 
 knotergy::all_mod_params load_modified_params(const knotergy::CLIArgs& args) {
     return knotergy::ModParams::load_modified_params(args.mod_param_paths);
+}
+
+std::tuple<knotergy::vrna_md_param, knotergy::pk_param, knotergy::all_mod_params> load_all_params(
+    const knotergy::CLIArgs& args) {
+    return std::make_tuple(load_pkfree_params(args), load_pseudoknot_params(args),
+                           load_modified_params(args));
 }
 
 struct EnergyResult {
@@ -82,9 +88,7 @@ int run_knotergy(const knotergy::CLIArgs& args) {
     const bool use_color = knotergy::should_use_color();
 
     // ------------------------- Load Parameters -----------------------
-    const knotergy::vrna_md_param vp = load_vienna_params(args);
-    const knotergy::pk_param pkp = load_pseudoknot_params(args);
-    const knotergy::all_mod_params mp = load_modified_params(args);
+    const auto [vp, pkp, mp] = load_all_params(args);
 
     // The header of knotergy which includes the breakdown of the parameters and settings
     knotergy::OutputManager::print_parameter_report(vp, pkp, mp, args.efn2_correction);
@@ -95,6 +99,10 @@ int run_knotergy(const knotergy::CLIArgs& args) {
 
 #ifdef KNOTERGY_ENABLE_PARALLEL
     // Detailed breakdowns still use stdout, so evaluate verbose input serially.
+    if (args.jobs > 1 && args.verbosity != knotergy::VerbosityLevel::Quiet) {
+        std::cerr << "Warning: Verbose output is not compatible with parallel execution. "
+                     "Running in serial mode.\n";
+    }
     const int jobs = args.verbosity == knotergy::VerbosityLevel::Quiet
                          ? std::max(1, std::min(static_cast<int>(inputs.size()), args.jobs))
                          : 1;

@@ -25,7 +25,7 @@ static_assert(static_cast<int>(rnastructure::Stacking::None) == 0 &&
               "FoldingEnergy relies on the values of Stacking");
 
 FoldingEnergy::FoldingEnergy(const std::string& sequence, const AllParams& params)
-    : FoldingEnergy(RNAProcessor::process_rna_sequence_only(RNAEntry(sequence, ""), params.mp_),
+    : FoldingEnergy(RNAProcessor::process_rna_sequence_only(RNAEntry("", sequence), params.mp_),
                     params) {}
 
 FoldingEnergy::FoldingEnergy(ProcessedRNAEntry rna, const AllParams& params)

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "io/output/EnergyBreakdown.hpp"
-#include "io/parameters/PseudoknotParams.hpp"
+#include "io/parameters/AllParams.hpp"
 #include "preprocessing/RNAProcessor.hpp"
 #include "utils/common.hpp"
 
@@ -35,6 +35,8 @@ struct CLIArgs {
     int dangle = 2;
     int round_value = 0;  // 0 means no rounding; see RoundMethod.
     int jobs = 1;         // Number of parallel jobs to run. Default is 1
+    PKFreeEnergyModel pk_free_energy_model = PKFreeEnergyModel::ViennaRNA2;
+    PKEnergyModel pk_energy_model = PKEnergyModel::DP09;
 
     // Behaviour.
     VerbosityLevel verbosity = VerbosityLevel::Quiet;
