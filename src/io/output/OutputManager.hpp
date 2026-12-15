@@ -11,7 +11,7 @@ namespace knotergy {
 
 class OutputManager {
    public:
-    static constexpr std::string_view version() { return "0.3.2"; }
+    static constexpr std::string_view version() { return "0.4.0-dev"; }
 
     static void print_banner() {
         std::cout << R"(                                    
