@@ -272,3 +272,23 @@ if (energy.can_pair(i, j)) e = energy.hairpin(i, j);  // positions are 0-based
 ```
 
 `src/energy/FoldingEnergy.hpp` describes its functions.
+
+
+## Benchmark data
+
+Because of their size, the datasets used to benchmark Knotergy are not stored in the repository. They are
+available as a separate download from the
+[benchmark-data-v1 release](https://github.com/TheCOBRALab/Knotergy/releases/tag/benchmark-data-v1).
+
+Download from the command line:
+
+```bash
+curl -L -O https://github.com/TheCOBRALab/Knotergy/releases/download/benchmark-data-v1/benchmark_files.zip
+unzip benchmark_files.zip
+```
+
+The archive contains:
+
+- `ENTRNA_files/`: ENTRNA pseudoknot-free and pseudoknotted sequence–structure sets
+- `RNAfold_results/`, `ipknot_results/`: predicted structures for 3,600 sequences (36 lengths × 100)
+- `modified_sequences/`, `PK_modified_sequences/`: the same sequences with modified bases (marked `6`)
