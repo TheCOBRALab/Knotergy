@@ -27,21 +27,40 @@ enum class PKEnergyModel {
 
 class AllParams {
    public:
-    AllParams(const all_mod_params& mod, const pk_param& pk, const vrna_md_param& vienna,
-              const rnastructure_param& rnastructure,
+    AllParams(const vrna_md_param& vienna, const rnastructure_param& rnastructure,
+              const all_mod_params& mod, const pk_param& pk,
               PKFreeEnergyModel pk_free_energy_model = PKFreeEnergyModel::ViennaRNA2,
               PKEnergyModel pk_energy_model = PKEnergyModel::DP09)
-        : mp_(mod),
-          pkp_(pk),
-          vp_(vienna),
+        : vp_(vienna),
           rsp_(rnastructure),
+          mp_(mod),
+          pkp_(pk),
           pk_free_energy_model_(pk_free_energy_model),
           pk_energy_model_(pk_energy_model) {}
 
-    const all_mod_params mp_;
-    const pk_param pkp_;
+    AllParams(const vrna_md_param& vienna, const all_mod_params& mod, const pk_param& pk,
+              PKFreeEnergyModel pk_free_energy_model = PKFreeEnergyModel::ViennaRNA2,
+              PKEnergyModel pk_energy_model = PKEnergyModel::DP09)
+        : vp_(vienna),
+          mp_(mod),
+          pkp_(pk),
+          pk_free_energy_model_(pk_free_energy_model),
+          pk_energy_model_(pk_energy_model) {}
+
+    AllParams(const rnastructure_param& rnastructure, const all_mod_params& mod, const pk_param& pk,
+              PKFreeEnergyModel pk_free_energy_model = PKFreeEnergyModel::ViennaRNA2,
+              PKEnergyModel pk_energy_model = PKEnergyModel::DP09)
+        : rsp_(rnastructure),
+          mp_(mod),
+          pkp_(pk),
+          pk_free_energy_model_(pk_free_energy_model),
+          pk_energy_model_(pk_energy_model) {}
+
+    // Declared in the order the constructors initialize them (-Wreorder).
     vrna_md_param vp_;
     const rnastructure_param rsp_;
+    const all_mod_params mp_;
+    const pk_param pkp_;
     const PKFreeEnergyModel pk_free_energy_model_;
     const PKEnergyModel pk_energy_model_;
 };

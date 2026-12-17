@@ -22,13 +22,13 @@
 namespace {
 
 // ------------- Parameter loading helper functions ----------------
-knotergy::vrna_md_param load_pkfree_params(const knotergy::CLIArgs& args) {
+knotergy::vrna_md_param load_vienna_params(const knotergy::CLIArgs& args) {
     return knotergy::ViennaParams::load_energy_parameters(
-        args.vienna_param_file, args.dangle, args.temperature, args.salt, args.disable_cache);
+        args.pk_free_param_path, args.dangle, args.temperature, args.salt, args.disable_cache);
 }
 
 knotergy::pk_param load_pseudoknot_params(const knotergy::CLIArgs& args) {
-    return knotergy::PseudoknotParams::load_pk_param(args.pseudo_param_file, args.round_method());
+    return knotergy::PseudoknotParams::load_pk_param(args.pseudo_param_path, args.round_method());
 }
 
 knotergy::all_mod_params load_modified_params(const knotergy::CLIArgs& args) {
@@ -37,7 +37,7 @@ knotergy::all_mod_params load_modified_params(const knotergy::CLIArgs& args) {
 
 std::tuple<knotergy::vrna_md_param, knotergy::pk_param, knotergy::all_mod_params> load_all_params(
     const knotergy::CLIArgs& args) {
-    return std::make_tuple(load_pkfree_params(args), load_pseudoknot_params(args),
+    return std::make_tuple(load_vienna_params(args), load_pseudoknot_params(args),
                            load_modified_params(args));
 }
 

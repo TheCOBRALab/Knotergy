@@ -25,9 +25,10 @@ struct CLIArgs {
     std::string input_file;
 
     // Parameter files.
-    std::string vienna_param_file;
-    std::string pseudo_param_file = default_pk_param_path();
+    std::string pk_free_param_path;
+    std::string pseudo_param_path = default_pk_param_path();
     std::vector<std::string> mod_param_paths;
+    bool load_default_mod_params = false;  // True when -m is given with no path.
 
     // Energy model.
     double temperature = 37.0;  // Celsius.
@@ -37,6 +38,8 @@ struct CLIArgs {
     int jobs = 1;         // Number of parallel jobs to run. Default is 1
     PKFreeEnergyModel pk_free_energy_model = PKFreeEnergyModel::ViennaRNA2;
     PKEnergyModel pk_energy_model = PKEnergyModel::DP09;
+    bool pk_free_energy_model_explicitly_set = false;
+    bool pk_energy_model_explicitly_set = false;
 
     // Behaviour.
     VerbosityLevel verbosity = VerbosityLevel::Quiet;

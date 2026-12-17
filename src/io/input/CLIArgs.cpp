@@ -151,10 +151,10 @@ ParseStatus CLIArgs::parse(int argc, char** argv, CLIArgs& out) {
             if (!take_value(i, argc, argv, out.input_file)) return ParseStatus::ExitFailure;
 
         } else if (arg == "-P" || arg == "--paramFile") {
-            if (!take_value(i, argc, argv, out.vienna_param_file)) return ParseStatus::ExitFailure;
+            if (!take_value(i, argc, argv, out.pk_free_param_path)) return ParseStatus::ExitFailure;
 
         } else if (arg == "-k" || arg == "--pk-paramFile") {
-            if (!take_value(i, argc, argv, out.pseudo_param_file)) return ParseStatus::ExitFailure;
+            if (!take_value(i, argc, argv, out.pseudo_param_path)) return ParseStatus::ExitFailure;
 
         } else if (arg == "-j" || arg == "--jobs") {
             if (!take_int_value(i, argc, argv, out.jobs)) return ParseStatus::ExitFailure;
@@ -190,6 +190,7 @@ ParseStatus CLIArgs::parse(int argc, char** argv, CLIArgs& out) {
                 if (!take_value(i, argc, argv, mod_path)) return ParseStatus::ExitFailure;
                 out.mod_param_paths.push_back(mod_path);
             } else {
+                out.load_default_mod_params = true;
                 out.mod_param_paths.push_back(default_mod_param_path());
             }
 
@@ -205,7 +206,7 @@ ParseStatus CLIArgs::parse(int argc, char** argv, CLIArgs& out) {
         } else if (arg == "-EM" || arg == "--EnergyModel") {
             std::string model;
             if (!take_value(i, argc, argv, model)) return ParseStatus::ExitFailure;
-
+            out.pk_free_energy_model_explicitly_set = true;
             if (model == "VR") {
                 out.pk_free_energy_model = PKFreeEnergyModel::ViennaRNA2;
             } else if (model == "RS") {
@@ -218,7 +219,7 @@ ParseStatus CLIArgs::parse(int argc, char** argv, CLIArgs& out) {
         } else if (arg == "-PKM" || arg == "--PseudoknotModel") {
             std::string model;
             if (!take_value(i, argc, argv, model)) return ParseStatus::ExitFailure;
-
+            out.pk_energy_model_explicitly_set = true;
             if (model == "DP09") {
                 out.pk_energy_model = PKEnergyModel::DP09;
             } else if (model == "SK") {
@@ -310,8 +311,8 @@ bool CLIArgs::validate() const {
         return false;
     }
 
-    if (!vienna_param_file.empty() && !FileUtils::file_exists(vienna_param_file)) {
-        std::cerr << ERROR << " Parameter file not found: " << vienna_param_file << '\n';
+    if (!pk_free_param_path.empty() && !FileUtils::file_exists(pk_free_param_path)) {
+        std::cerr << ERROR << " Parameter file not found: " << pk_free_param_path << '\n';
         return false;
     }
 

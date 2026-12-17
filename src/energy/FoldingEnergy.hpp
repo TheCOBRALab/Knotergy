@@ -26,7 +26,7 @@ namespace knotergy {
  * its functions only take positions:
  *
  * @code
- *   knotergy::AllParams params(mod, pk, vienna, rnastructure, pk_free_model, pk_model);
+ *   knotergy::AllParams params(vienna, rnastructure, mod, pk, pk_free_model, pk_model);
  *   knotergy::FoldingEnergy energy(sequence, params);
  *   if (energy.can_pair(i, j)) e = energy.hairpin(i, j);
  * @endcode

@@ -165,7 +165,7 @@ void expect_same_as_evaluator(const std::string& sequence, knotergy::AllParams& 
 TEST(FoldingEnergy, ViennaFunctions) {
     for (const std::string& file : {DP_file, turner_file}) {
         const knotergy::vrna_md_param vp = knotergy::ViennaParams::load_energy_parameters(file, 2);
-        knotergy::AllParams params(modified_bases(), pseudoknot_params(), vp, {});
+        knotergy::AllParams params(vp, {}, modified_bases(), pseudoknot_params());
         for (const std::string& sequence : sequences(false)) {
             expect_same_as_evaluator(sequence, params);
         }
@@ -179,7 +179,7 @@ TEST(FoldingEnergy, ViennaFunctions) {
 
 TEST(FoldingEnergy, ViennaFunctionsWithModifiedBases) {
     const knotergy::vrna_md_param vp = knotergy::ViennaParams::load_energy_parameters(DP_file, 2);
-    knotergy::AllParams params(modified_bases(), pseudoknot_params(), vp, {});
+    knotergy::AllParams params(vp, {}, modified_bases(), pseudoknot_params());
     for (const std::string& sequence : sequences(true)) {
         expect_same_as_evaluator(sequence, params);
     }
@@ -197,7 +197,7 @@ TEST(FoldingEnergy, RNAstructureFunctions) {
     const knotergy::vrna_md_param vp = knotergy::ViennaParams::load_energy_parameters(DP_file, 2);
     const knotergy::rnastructure_param rsp = knotergy::RNAstructureParams::load();
     for (const PKFreeEnergyModel model : {PKFreeEnergyModel::efn2, PKFreeEnergyModel::enf2Simple}) {
-        knotergy::AllParams params(modified_bases(), pseudoknot_params(), vp, rsp, model);
+        knotergy::AllParams params(vp, rsp, modified_bases(), pseudoknot_params(), model);
         for (const std::string& sequence : sequences(false)) {
             expect_same_as_evaluator(sequence, params);
         }
@@ -213,7 +213,7 @@ TEST(FoldingEnergy, RNAstructureFunctions) {
 TEST(FoldingEnergy, RNAstructureFunctionsWithModifiedBases) {
     const knotergy::rnastructure_param rsp =
         knotergy::RNAstructureParams::load("turner2004", {"m6A", "Ψ", "m1Ψ"});
-    knotergy::AllParams params(modified_bases(), pseudoknot_params(), {}, rsp,
+    knotergy::AllParams params({}, rsp, modified_bases(), pseudoknot_params(),
                                PKFreeEnergyModel::efn2);
     for (const std::string& sequence : sequences(true)) {
         expect_same_as_evaluator(sequence, params);
@@ -240,7 +240,7 @@ TEST(FoldingEnergy, SumOverTheLoopsOfAStructure) {
     for (const int dangles : {0, 2}) {
         const knotergy::vrna_md_param vp =
             knotergy::ViennaParams::load_energy_parameters(DP_file, dangles);
-        knotergy::AllParams params(modified_bases(), pseudoknot_params(), vp, {});
+        knotergy::AllParams params(vp, {}, modified_bases(), pseudoknot_params());
         const FoldingEnergy energy(sequence, params);
         const Stacking stacking = dangles == 2 ? Stacking::Mismatch : Stacking::None;
 
@@ -283,7 +283,7 @@ TEST(FoldingEnergy, SumOverTheLoopsOfAStructure) {
 
 TEST(FoldingEnergy, PseudoknotMultipliersAreRounded) {
     const knotergy::vrna_md_param vp = knotergy::ViennaParams::load_energy_parameters(DP_file, 2);
-    knotergy::AllParams params(modified_bases(), pseudoknot_params(), vp, {});
+    knotergy::AllParams params(vp, {}, modified_bases(), pseudoknot_params());
     const FoldingEnergy energy("GGGAAACCC", params);
     EXPECT_EQ(energy.pk().pk_in_ext, -138);
 
@@ -298,7 +298,7 @@ TEST(FoldingEnergy, PseudoknotMultipliersAreRounded) {
 
     const knotergy::pk_param down =
         knotergy::PseudoknotParams::load_pk_param(pkp_file, knotergy::RoundMethod::RoundDown);
-    knotergy::AllParams down_params(modified_bases(), down, vp, {});
+    knotergy::AllParams down_params(vp, {}, modified_bases(), down);
     EXPECT_EQ(FoldingEnergy("GGGAAACCC", down_params).pk_stack(-250), -223);
 }
 
@@ -306,18 +306,18 @@ TEST(FoldingEnergy, RefusesWhatItCannotAnswer) {
     const knotergy::vrna_md_param vp = knotergy::ViennaParams::load_energy_parameters(DP_file, 2);
 
     // A base without parameters
-    knotergy::AllParams params(modified_bases(), pseudoknot_params(), vp, {});
+    knotergy::AllParams params(vp, {}, modified_bases(), pseudoknot_params());
     EXPECT_THROW(FoldingEnergy("GGGAXACCC", params), knotergy::DetailedException);
 
     // Hajdin's pseudoknot model is not a sum over loops
-    knotergy::AllParams hajdin(modified_bases(), pseudoknot_params(), vp, {},
+    knotergy::AllParams hajdin(vp, {}, modified_bases(), pseudoknot_params(),
                                PKFreeEnergyModel::ViennaRNA2, knotergy::PKEnergyModel::Hajdin);
     EXPECT_THROW(FoldingEnergy("GGGAAACCC", hajdin), knotergy::DetailedException);
 
     // The functions that were selected need their parameters
-    knotergy::AllParams no_vienna(modified_bases(), pseudoknot_params(), {}, {});
+    knotergy::AllParams no_vienna({}, {}, modified_bases(), pseudoknot_params());
     EXPECT_THROW(FoldingEnergy("GGGAAACCC", no_vienna), knotergy::DetailedException);
-    knotergy::AllParams no_rnastructure(modified_bases(), pseudoknot_params(), vp, {},
+    knotergy::AllParams no_rnastructure(vp, {}, modified_bases(), pseudoknot_params(),
                                         PKFreeEnergyModel::efn2);
     EXPECT_THROW(FoldingEnergy("GGGAAACCC", no_rnastructure), knotergy::DetailedException);
 }
@@ -327,9 +327,10 @@ TEST(FoldingEnergy, RefusesWhatItCannotAnswer) {
 TEST(FoldingEnergy, ParametersCanBeBuiltFromTemporaries) {
     const knotergy::vrna_md_param vp = knotergy::ViennaParams::load_energy_parameters(DP_file, 2);
     const knotergy::AllParams params(
+        vp, {},
         knotergy::all_mod_params(knotergy::ModParams::load_modified_energy_parameters(mod_folder)),
-        pseudoknot_params(), vp, {});
-    knotergy::AllParams reference(modified_bases(), pseudoknot_params(), vp, {});
+        pseudoknot_params());
+    knotergy::AllParams reference(vp, {}, modified_bases(), pseudoknot_params());
 
     const FoldingEnergy energy("GG6CAAAAGUCC", params);
     const FoldingEnergy expected("GG6CAAAAGUCC", reference);

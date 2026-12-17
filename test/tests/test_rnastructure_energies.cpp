@@ -987,8 +987,8 @@ TEST(EnergyFunctions, HairpinFollowsTheSelectedModel) {
     const std::vector<std::string_view>& mod_sequence = rna.get_modified_sequence();
     bool is_inf = false;
 
-    knotergy::AllParams vienna_params(mp, pkp, vp, rsp, knotergy::PKFreeEnergyModel::ViennaRNA2);
-    knotergy::AllParams rs_params(mp, pkp, vp, rsp, knotergy::PKFreeEnergyModel::efn2);
+    knotergy::AllParams vienna_params(vp, rsp, mp, pkp, knotergy::PKFreeEnergyModel::ViennaRNA2);
+    knotergy::AllParams rs_params(vp, rsp, mp, pkp, knotergy::PKFreeEnergyModel::efn2);
     knotergy::EnergyFunctions vienna_energy(vienna_params);
     knotergy::EnergyFunctions rs_energy(rs_params);
 
@@ -1021,8 +1021,8 @@ TEST(EnergyFunctions, InternalFollowsTheSelectedModel) {
     const std::string& sequence = rna.get_sequence();
     const std::vector<std::string_view>& mod_sequence = rna.get_modified_sequence();
 
-    knotergy::AllParams vienna_params(mp, pkp, vp, rsp, knotergy::PKFreeEnergyModel::ViennaRNA2);
-    knotergy::AllParams rs_params(mp, pkp, vp, rsp, knotergy::PKFreeEnergyModel::efn2);
+    knotergy::AllParams vienna_params(vp, rsp, mp, pkp, knotergy::PKFreeEnergyModel::ViennaRNA2);
+    knotergy::AllParams rs_params(vp, rsp, mp, pkp, knotergy::PKFreeEnergyModel::efn2);
     knotergy::EnergyFunctions vienna_energy(vienna_params);
     knotergy::EnergyFunctions rs_energy(rs_params);
 
@@ -1063,8 +1063,8 @@ TEST(EnergyFunctions, DanglesFollowTheSelectedModel) {
         knotergy::RNAEntry("test", closed.get_sequence(), multiloop));
     const knotergy::all_mod_params no_mods;
 
-    knotergy::AllParams vienna_params(mp, pkp, vp, rsp, knotergy::PKFreeEnergyModel::ViennaRNA2);
-    knotergy::AllParams rs_params(mp, pkp, vp, rsp, knotergy::PKFreeEnergyModel::efn2);
+    knotergy::AllParams vienna_params(vp, rsp, mp, pkp, knotergy::PKFreeEnergyModel::ViennaRNA2);
+    knotergy::AllParams rs_params(vp, rsp, mp, pkp, knotergy::PKFreeEnergyModel::efn2);
     knotergy::EnergyFunctions vienna_energy(vienna_params);
     knotergy::EnergyFunctions rs_energy(rs_params);
     const auto d5 = [&](knotergy::EnergyFunctions& energy, const knotergy::ProcessedRNAEntry& entry,
@@ -1131,8 +1131,8 @@ TEST(EnergyFunctions, MismatchAndTerminalFollowTheSelectedModel) {
         knotergy::RNAEntry("test", closed.get_sequence(), multiloop));
     const knotergy::all_mod_params no_mods;
 
-    knotergy::AllParams vienna_params(mp, pkp, vp, rsp, knotergy::PKFreeEnergyModel::ViennaRNA2);
-    knotergy::AllParams rs_params(mp, pkp, vp, rsp, knotergy::PKFreeEnergyModel::efn2);
+    knotergy::AllParams vienna_params(vp, rsp, mp, pkp, knotergy::PKFreeEnergyModel::ViennaRNA2);
+    knotergy::AllParams rs_params(vp, rsp, mp, pkp, knotergy::PKFreeEnergyModel::efn2);
     knotergy::EnergyFunctions vienna_energy(vienna_params);
     knotergy::EnergyFunctions rs_energy(rs_params);
     const auto mismatch = [&](knotergy::EnergyFunctions& energy,
@@ -1205,8 +1205,8 @@ TEST(EnergyFunctions, MultibranchFollowsTheSelectedModel) {
     knotergy::LoopFactory plain_factory(plain_rna);
     const knotergy::LoopNode& plain_loop = *plain_factory.get_node_table()[1];
 
-    knotergy::AllParams vienna_params(mp, pkp, vp, rsp, knotergy::PKFreeEnergyModel::ViennaRNA2);
-    knotergy::AllParams rs_params(mp, pkp, vp, rsp, knotergy::PKFreeEnergyModel::efn2);
+    knotergy::AllParams vienna_params(vp, rsp, mp, pkp, knotergy::PKFreeEnergyModel::ViennaRNA2);
+    knotergy::AllParams rs_params(vp, rsp, mp, pkp, knotergy::PKFreeEnergyModel::efn2);
     knotergy::EnergyFunctions vienna_energy(vienna_params);
     knotergy::EnergyFunctions rs_energy(rs_params);
 
@@ -1243,8 +1243,8 @@ TEST(EnergyFunctions, ExternalFollowsTheSelectedModel) {
         knotergy::RNAEntry("test", rna.get_sequence(), structure));
     knotergy::LoopFactory plain_factory(plain_rna);
 
-    knotergy::AllParams vienna_params(mp, pkp, vp, rsp, knotergy::PKFreeEnergyModel::ViennaRNA2);
-    knotergy::AllParams rs_params(mp, pkp, vp, rsp, knotergy::PKFreeEnergyModel::efn2);
+    knotergy::AllParams vienna_params(vp, rsp, mp, pkp, knotergy::PKFreeEnergyModel::ViennaRNA2);
+    knotergy::AllParams rs_params(vp, rsp, mp, pkp, knotergy::PKFreeEnergyModel::efn2);
     knotergy::EnergyFunctions vienna_energy(vienna_params);
     knotergy::EnergyFunctions rs_energy(rs_params);
 
@@ -1284,8 +1284,8 @@ TEST(EnergyFunctions, SimpleMultibranchRuleWithRNAstructureParameters) {
     for (const int dangles : {0, 1, 2, 3}) {
         knotergy::vrna_md_param vp =
             knotergy::ViennaParams::load_energy_parameters(turner_file, dangles);
-        knotergy::AllParams normal_params(mp, pkp, vp, rsp, knotergy::PKFreeEnergyModel::efn2);
-        knotergy::AllParams simple_params(mp, pkp, vp, rsp,
+        knotergy::AllParams normal_params(vp, rsp, mp, pkp, knotergy::PKFreeEnergyModel::efn2);
+        knotergy::AllParams simple_params(vp, rsp, mp, pkp,
                                           knotergy::PKFreeEnergyModel::enf2Simple);
         knotergy::EnergyFunctions normal(normal_params);
         knotergy::EnergyFunctions simple(simple_params);
