@@ -268,3 +268,16 @@ TEST(mod_nonpk, stacking_with_inosine) {
 
 // echo -e "AAAAAUUUUUUUUPGGGGGGGGGCCCCCCCCC" | RNAfold
 // -mod-file=./params/modified_bases/rna_mod_pseudouridine_parameters.json
+
+// m6A as the 5' dangle of a multiloop child stem (A3-U13), with dangle model 3. The modified
+// dangle must be counted once: populate_multiloop_stems already uses the modified value.
+TEST(mod_nonpk, multiloop_child_dangle5_d3) {
+    std::string sequence = "GG6AGGGAAACCCUAGGGAAACCCACC";
+    std::string structure = "((.((((...)))).(((...))).))";
+    auto [d0, d1, d2, d3] = pipeline(sequence, structure);
+
+    EXPECT_NEAR(d0, -0.70, 0.000005);
+    EXPECT_NEAR(d1, -4.71, 0.000005);
+    EXPECT_NEAR(d2, -4.30, 0.000005);
+    EXPECT_NEAR(d3, -5.21, 0.000005);
+}

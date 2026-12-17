@@ -176,17 +176,6 @@ int ModMultiloop::multiloop_dangle_3_energy(const LoopNode& node, const Processe
         closing_stem.dangle3 += closing_diffs.n5d;  // i+1 dangle
     }
 
-    /*
-     * Child stems occupy the first node.children.size() entries.
-     */
-    for (std::size_t idx = 0; idx < node.children.size(); ++idx) {
-        const LoopNode& child = *node.children[idx];
-        ModDiffs child_diffs = get_multiloop_diffs(child, pRNA, kIsNotClosing, vp, mp);
-        MultiloopStem& stem = multiloop_stems[idx];
-        stem.dangle5 += child_diffs.n5d;
-        stem.dangle3 += child_diffs.n3d;
-    }
-
     int energy =
         vp.p->MLclosing + static_cast<int>(node.exclusive_unpaired_bases_count) * vp.p->MLbase;
 
