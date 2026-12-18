@@ -3,9 +3,7 @@
 #include "io/input/RNAInputManager.hpp"
 #include "io/output/OutputManager.hpp"
 #include "io/output/colors.hpp"
-#include "io/parameters/ModParams.hpp"
-#include "io/parameters/PseudoknotParams.hpp"
-#include "io/parameters/ViennaParams.hpp"
+#include "io/parameters/ParamLoader.hpp"
 #include "loop_tree/LoopFactory.hpp"
 #include "preprocessing/ProcessedRNAEntry.hpp"
 #include "preprocessing/RNAEntry.hpp"
@@ -21,26 +19,6 @@
 
 namespace {
 
-// ------------- Parameter loading helper functions ----------------
-knotergy::vrna_md_param load_vienna_params(const knotergy::CLIArgs& args) {
-    return knotergy::ViennaParams::load_energy_parameters(
-        args.pk_free_param_path, args.dangle, args.temperature, args.salt, args.disable_cache);
-}
-
-knotergy::pk_param load_pseudoknot_params(const knotergy::CLIArgs& args) {
-    return knotergy::PseudoknotParams::load_pk_param(args.pseudo_param_path, args.round_method());
-}
-
-knotergy::all_mod_params load_modified_params(const knotergy::CLIArgs& args) {
-    return knotergy::ModParams::load_modified_params(args.mod_param_paths);
-}
-
-std::tuple<knotergy::vrna_md_param, knotergy::pk_param, knotergy::all_mod_params> load_all_params(
-    const knotergy::CLIArgs& args) {
-    return std::make_tuple(load_vienna_params(args), load_pseudoknot_params(args),
-                           load_modified_params(args));
-}
-
 struct EnergyResult {
     double energy = 0.0;
     bool infinite_energy = false;
@@ -48,13 +26,13 @@ struct EnergyResult {
 };
 
 EnergyResult evaluate_entry(const knotergy::RNAEntry& rna, const knotergy::CLIArgs& args,
-                            const knotergy::vrna_md_param& vp, const knotergy::pk_param& pkp,
-                            const knotergy::all_mod_params& mp) {
+                            const knotergy::AllParams& params) {
     const knotergy::ProcessedRNAEntry processed_rna =
-        knotergy::RNAProcessor::process_rna(rna, mp, args.convert);
+        knotergy::RNAProcessor::process_rna(rna, params.mp_, args.convert);
     knotergy::LoopFactory factory(processed_rna);
-    knotergy::ComputeEnergy calculator(factory.get_root_node(), processed_rna, vp, pkp, mp,
-                                       args.pk_dangles, args.efn2_correction, args.verbosity);
+    knotergy::ComputeEnergy calculator(factory.get_root_node(), processed_rna, params.vp_,
+                                       params.pkp_, params.mp_, args.pk_dangles,
+                                       args.efn2_correction, args.verbosity);
     return {calculator.getEnergy(), calculator.getInfiniteEnergyFlag(), {}};
 }
 
@@ -88,10 +66,15 @@ int run_knotergy(const knotergy::CLIArgs& args) {
     const bool use_color = knotergy::should_use_color();
 
     // ------------------------- Load Parameters -----------------------
-    const auto [vp, pkp, mp] = load_all_params(args);
+    const knotergy::AllParams params = knotergy::ParamLoader::load_all_params(args);
 
     // The header of knotergy which includes the breakdown of the parameters and settings
-    knotergy::OutputManager::print_parameter_report(vp, pkp, mp, args.efn2_correction);
+    knotergy::OutputManager::print_parameter_report(params, args.efn2_correction);
+
+    // ComputeEnergy does not go through EnergyFunctions yet: it calls ViennaRNA's functions.
+    if (params.pk_free_energy_model_ != knotergy::PKFreeEnergyModel::ViennaRNA2) {
+        THROW_ERROR("Structures cannot be evaluated with RNAstructure's parameters yet.");
+    }
 
     // ------------------------- Reading Inputs From File -----------------------------
     const std::vector<knotergy::RNAEntry> inputs =
@@ -113,7 +96,7 @@ int run_knotergy(const knotergy::CLIArgs& args) {
 #pragma omp parallel for num_threads(jobs) schedule(dynamic, 32)
         for (std::size_t i = 0; i < inputs.size(); ++i) {
             try {
-                results[i] = evaluate_entry(inputs[i], args, vp, pkp, mp);
+                results[i] = evaluate_entry(inputs[i], args, params);
             } catch (...) {
                 results[i].error = std::current_exception();
             }
@@ -132,7 +115,7 @@ int run_knotergy(const knotergy::CLIArgs& args) {
     for (const knotergy::RNAEntry& rna : inputs) {
         print_per_entry_header(rna, args);
 
-        print_results(evaluate_entry(rna, args, vp, pkp, mp), use_color);
+        print_results(evaluate_entry(rna, args, params), use_color);
     }
 
     return EXIT_SUCCESS;

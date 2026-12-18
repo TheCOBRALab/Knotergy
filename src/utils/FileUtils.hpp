@@ -81,6 +81,17 @@ class FileUtils {
      * @return Filename without extension.
      */
     [[nodiscard]] static std::string strip_extension(const std::string& path);
+
+    /**
+     * @brief Check if a file starts like a ViennaRNA parameter file.
+     *
+     * ViennaRNA reads any text file, and keeps its built-in Turner 2004 values for everything it
+     * does not find in it. So a file of another format has to be noticed before it is loaded.
+     *
+     * @param path Path to the file.
+     * @return True if the first line is ViennaRNA's "## RNAfold parameter file".
+     */
+    [[nodiscard]] static bool has_vienna_header(const std::string& path);
 };
 
 }  // namespace knotergy

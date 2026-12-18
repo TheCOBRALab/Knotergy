@@ -71,6 +71,13 @@ class modified_base_param {
           dangle3_energies_(std::move(dangle3_e)),
           dangle3_enthalpies_(std::move(dangle3_h)) {}
 
+    /// Without energies, for a base whose energies are in RNAstructure's tables.
+    modified_base_param(std::string mod_name, std::string unmod, std::string mod)
+        : name_(std::move(mod_name)),
+          unmodified_base_(std::move(unmod)),
+          modified_base_(std::move(mod)),
+          fallback_base_(unmodified_base_) {}
+
     [[nodiscard]] const std::string& name() const noexcept { return name_; }
     [[nodiscard]] const std::string& unmodified_base() const noexcept { return unmodified_base_; }
     [[nodiscard]] const std::string& modified_base() const noexcept { return modified_base_; }

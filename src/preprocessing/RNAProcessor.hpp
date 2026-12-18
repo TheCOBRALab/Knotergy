@@ -158,6 +158,17 @@ class RNAProcessor {
     [[nodiscard]] static bool is_unmodified_base(const std::string_view& base);
     [[nodiscard]] static bool is_unmodified_base(char base);
 
+    /**
+     * @brief Check if any of the symbols of one base is an unmodified base.
+     *
+     * RNAstructure's sets can have several symbols for a base.
+     *
+     * Example:
+     * has_unmodified_base({"U", "u", "T", "t"}) -> true
+     * has_unmodified_base({"M", "m", "6"}) -> false
+     */
+    [[nodiscard]] static bool has_unmodified_base(const std::vector<std::string>& symbols);
+
    private:
     // Lookup table for unmodified bases
     [[nodiscard]] static constexpr bool is_unmodified_base(unsigned char c) noexcept {

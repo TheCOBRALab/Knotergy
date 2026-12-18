@@ -48,7 +48,7 @@ class AllParams {
           pk_energy_model_(pk_energy_model) {}
 
     AllParams(const rnastructure_param& rnastructure, const all_mod_params& mod, const pk_param& pk,
-              PKFreeEnergyModel pk_free_energy_model = PKFreeEnergyModel::ViennaRNA2,
+              PKFreeEnergyModel pk_free_energy_model = PKFreeEnergyModel::efn2,
               PKEnergyModel pk_energy_model = PKEnergyModel::DP09)
         : rsp_(rnastructure),
           mp_(mod),

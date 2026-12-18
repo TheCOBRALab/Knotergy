@@ -57,6 +57,11 @@ std::vector<modified_base_param> ModParams::load_modified_energy_parameters(
         }
     }
 
+    if (params_list.empty()) {
+        THROW_ERROR("No modified base parameters (.json) in \"" + path +
+                    "\". (RNAstructure's sets can only be added to an RNAstructure set.)");
+    }
+
     return params_list;
 }
 

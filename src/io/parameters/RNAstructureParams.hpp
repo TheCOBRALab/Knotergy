@@ -1,6 +1,7 @@
 #pragma once
 
 #include "io/output/Report.hpp"
+#include "io/parameters/ModParams.hpp"
 #include "utils/FileUtils.hpp"
 
 #include <RNAstructure/params/datatable.hpp>
@@ -74,6 +75,16 @@ class RNAstructureParams {
     /// (resolve_rnastructure_set() turns names into folders); an empty data_directory means
     /// params/RNAstructure/turner2004. options.temperature is in Kelvin, as in efn2.
     [[nodiscard]] static rnastructure_param load(rnastructure::LoadOptions options);
+
+    /**
+     * @brief The modified bases that sequences can have with these parameters.
+     *
+     * One entry without energies per symbol, with the unmodified base it stands for. The
+     * preprocessing needs both (RNAProcessor::process_rna), and they come from the sets, so no
+     * JSON file is involved. Not included are the symbols RNAstructure forces to stay unpaired
+     * (lower case) and those that stand for different bases in two sets (M with m6A and m1Ψ).
+     */
+    [[nodiscard]] static all_mod_params modified_bases(const rnastructure_param& params);
 };
 
 }  // namespace knotergy

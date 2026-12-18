@@ -341,4 +341,11 @@ bool RNAProcessor::is_unmodified_base(char b) {
     return is_unmodified_base(static_cast<unsigned char>(b)) == true;
 }
 
+bool RNAProcessor::has_unmodified_base(const std::vector<std::string>& symbols) {
+    for (const std::string& symbol : symbols) {
+        if (is_unmodified_base(symbol)) return true;
+    }
+    return false;
+}
+
 }  // namespace knotergy

@@ -265,7 +265,7 @@ answers for the models that were selected and for the modified bases of the sequ
 ```c++
 #include <energy/FoldingEnergy.hpp>
 
-knotergy::AllParams params(mod_params, pk_params, vienna_params, rnastructure_params,
+knotergy::AllParams params(vienna_params, rnastructure_params, mod_params, pk_params,
                            knotergy::PKFreeEnergyModel::ViennaRNA2, knotergy::PKEnergyModel::DP09);
 knotergy::FoldingEnergy energy(sequence, params);
 if (energy.can_pair(i, j)) e = energy.hairpin(i, j);  // positions are 0-based

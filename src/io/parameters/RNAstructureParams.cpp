@@ -1,5 +1,6 @@
 #include "RNAstructureParams.hpp"
 
+#include "preprocessing/RNAProcessor.hpp"
 #include "utils/common.hpp"
 
 #include <RNAstructure/constants.hpp>
@@ -7,6 +8,7 @@
 #include <RNAstructure/params/parameter_set.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <utility>
 
@@ -45,6 +47,24 @@ rnastructure_param load_resolved(const rnastructure::LoadOptions& options, Param
     }
     param.set_source_info(info);
     return param;
+}
+
+// The unmodified base that a modified one stands for: what the tables fall back to or, for a
+// modified base that the base set has itself, the one that pairs with the same bases.
+std::string fallback_base(rnastructure::Code code, const rnastructure::Datatable& d) {
+    for (const std::string& symbol : d.symbols(d.fallback(code))) {
+        if (RNAProcessor::is_unmodified_base(symbol)) return symbol;
+    }
+    const std::array<const char*, 4> bases = {"A", "C", "G", "U"};
+    for (const char* base : bases) {
+        if (std::all_of(bases.begin(), bases.end(), [&](const char* partner) {
+                return d.can_pair(code, d.code(partner)) ==
+                       d.can_pair(d.code(base), d.code(partner));
+            })) {
+            return base;
+        }
+    }
+    return "N";
 }
 
 }  // namespace
@@ -111,6 +131,32 @@ rnastructure_param RNAstructureParams::load(rnastructure::LoadOptions options) {
         info.status = ParamStatus::Defaulted;
     }
     return load_resolved(options, std::move(info));
+}
+
+all_mod_params RNAstructureParams::modified_bases(const rnastructure_param& params) {
+    const rnastructure::Datatable& d = params.data;
+    std::vector<modified_base_param> bases;
+    for (std::size_t c = 0; c < d.size(); ++c) {
+        const auto code = static_cast<rnastructure::Code>(c);
+        if (d.is_linker(code) || d.is_non_interacting(code)) continue;
+
+        std::vector<std::string> symbols;
+        std::string listed;
+        for (const std::string& symbol : d.symbols(code)) {
+            // code() only gives the base back when the symbol stands for this one alone
+            if (RNAProcessor::is_unmodified_base(symbol) || d.is_single_symbol(symbol) ||
+                d.code(symbol) != code) {
+                continue;
+            }
+            symbols.push_back(symbol);
+            listed += (listed.empty() ? "" : ", ") + symbol;
+        }
+        for (const std::string& symbol : symbols) {
+            bases.emplace_back(d.origin(code) + " (" + listed + ")", fallback_base(code, d),
+                               symbol);
+        }
+    }
+    return bases;
 }
 
 }  // namespace knotergy

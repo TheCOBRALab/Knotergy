@@ -152,4 +152,11 @@ std::string FileUtils::strip_extension(const std::string& path) {
     return filename;
 }
 
+bool FileUtils::has_vienna_header(const std::string& path) {
+    std::ifstream in(path);
+    std::string line;
+    std::getline(in, line);
+    return line.rfind("## RNAfold parameter file", 0) == 0;
+}
+
 }  // namespace knotergy

@@ -2,7 +2,6 @@
 
 #include "io/output/OutputManager.hpp"
 #include "io/output/colors.hpp"
-#include "io/parameters/ModParams.hpp"
 #include "io/parameters/PseudoknotParams.hpp"
 #include "io/parameters/ViennaParams.hpp"
 #include "utils/FileUtils.hpp"
@@ -191,7 +190,6 @@ ParseStatus CLIArgs::parse(int argc, char** argv, CLIArgs& out) {
                 out.mod_param_paths.push_back(mod_path);
             } else {
                 out.load_default_mod_params = true;
-                out.mod_param_paths.push_back(default_mod_param_path());
             }
 
         } else if (arg == "-T" || arg == "--temp") {
