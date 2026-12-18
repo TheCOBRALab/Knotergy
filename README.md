@@ -145,6 +145,18 @@ Show all available options:
 
 ---
 
+### RNAstructure parameters
+
+```bash
+# Use a parameter set from params/RNAstructure/
+./build/Knotergy -s GGACAAAAGUCC -r "((((....))))" -P "./params/RNAstructure/turner2004"
+
+# Add its modified bases
+./build/Knotergy -s GG6CAAAAGUCC -r "((((....))))" -P "./params/RNAstructure/turner2004" -m
+```
+
+---
+
 ### Input / output
 
 ```bash
@@ -219,13 +231,13 @@ Without `-e`, no rounding is applied. Using `-e` without a value selects Banker'
 ### ⚙️ Parameter files
 
 - `-P`, `--paramFile`  
-  ViennaRNA parameter file
+  ViennaRNA parameter file, or the folder of an RNAstructure set
 
 - `-k`, `--pk-paramFile`  
   Pseudoknot parameter file
 
 - `-m`, `--mod-params`  
-  Modified base parameters (ViennaRNA format; accepts file(s) or directory)
+  Modified base parameters of the same type as `-P` (ViennaRNA: file(s) or directory; RNAstructure: folder(s) of a set)
 
 ---
 
@@ -236,7 +248,7 @@ Without `-e`, no rounding is applied. Using `-e` without a value selects Banker'
 
 
 - `-d`, `--dangle [0-3]`  
-  Dangle model to use (default: `2`)
+  Dangle model to use with ViennaRNA parameters (default: `2`)
 
 - `-T`, `--temp`  
   Calculate energies at set temperature (default 37°C)

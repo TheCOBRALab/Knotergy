@@ -1,10 +1,5 @@
 #include "ComputeEnergy.hpp"
 
-#include "energy/modified_bases/ModExternal.hpp"
-#include "energy/modified_bases/ModHairpin.hpp"
-#include "energy/modified_bases/ModInternal.hpp"
-#include "energy/modified_bases/ModMultiloop.hpp"
-#include "energy/modified_bases/ModStack.hpp"
 #include "energy/rna_structure/efn2.hpp"
 #include "io/output/EnergyBreakdown.hpp"
 
@@ -36,58 +31,39 @@ double ComputeEnergy::process_node(LoopNode& node) {
 
     switch (node.loop_type) {
         case LoopType::Stack:
-            if (has_modified_bases_) {
-                node_energy = ModStack::find_mod_stack_energy(node, pRNA_, vp_, mp_);
-            } else {
-                node_energy = ViennaFunctions::stack_energy(node, sequence_, vp_);
-            }
+            node_energy = functions_.stack(node.begin, node.end, node.children[0]->begin,
+                                           node.children[0]->end, sequence_, mod_sequence_);
             break;
 
         case LoopType::Hairpin:
-            if (has_modified_bases_) {
-                node_energy = ModHairpin::find_mod_hairpin_energy(node, pRNA_, mod_sequence_, vp_,
-                                                                  mp_, is_inf);
-            } else {
-                node_energy = ViennaFunctions::hairpin_energy(node, sequence_, is_inf, vp_);
-            }
+            node_energy =
+                functions_.hairpin(node.begin, node.end, sequence_, mod_sequence_, is_inf);
             break;
 
         case LoopType::Internal:
-            if (has_modified_bases_) {
-                node_energy = ModInternal::find_mod_internal_energy(node, pRNA_, vp_, mp_);
-            } else {
-                node_energy = ViennaFunctions::internal_loop_energy(node, sequence_, vp_);
-            }
+            node_energy = functions_.internal(node.begin, node.end, node.children[0]->begin,
+                                              node.children[0]->end, sequence_, mod_sequence_);
             if (efn2_correction_) {
-                node_energy += efn2_single_bulge_correction(node, sequence_, vp_);
+                node_energy += efn2_single_bulge_correction(node, sequence_, params_.vp_);
             }
             break;
 
-        case LoopType::Multibranch:
-            if (has_modified_bases_) {
-                node_energy = ModMultiloop::find_mod_multiloop_energy(node, pRNA_, vp_, mp_);
-            } else {
-                node_energy = ViennaFunctions::multibranch_energy(node, pRNA_, vp_);
-            }
-            break;
+        case LoopType::Multibranch: node_energy = functions_.multibranch(node, pRNA_); break;
 
         case LoopType::Pseudoknot:
-            node_energy = DirksPierce2009::pseudoknot_energy(node, pRNA_, vp_, mp_, pkp_, is_inf,
-                                                             pk_dangles_);
+            node_energy =
+                DirksPierce2009::pseudoknot_energy(node, pRNA_, params_, is_inf, pk_dangles_);
             break;
 
-        case LoopType::External:
-            if (has_modified_bases_) {
-                node_energy = ModExternal::find_mod_external_energy(node.children, pRNA_, vp_, mp_);
-            } else {
-                node_energy = ViennaFunctions::external_energy(node.children, pRNA_, vp_);
-            }
-            break;
+        case LoopType::External: node_energy = functions_.external(node.children, pRNA_); break;
 
         default:
             THROW_ERROR("Unknown loop type encountered during energy computation: " +
                         std::to_string(static_cast<int>(node.loop_type)));
     }
+
+    // RNAstructure forbids loops with a pair that cannot form
+    is_inf |= node_energy >= INF;
 
     node.energy = node_energy;
     node.is_inf = is_inf;

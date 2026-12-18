@@ -11,6 +11,7 @@
 #include <RNAstructure/eval/internal.hpp>
 #include <RNAstructure/eval/loop_element.hpp>
 #include <RNAstructure/eval/multibranch.hpp>
+#include <energy/ComputeEnergy.hpp>
 #include <energy/EnergyFunctions.hpp>
 #include <energy/modified_bases/ModBaseUtils.hpp>
 #include <energy/modified_bases/ModExternal.hpp>
@@ -173,6 +174,20 @@ int total(const std::string& sequence, const std::string& structure,
         }
     }
     return energy;
+}
+
+// Energy that the program reports for a structure, in centicalories; INF when it is infinite.
+double compute(const std::string& sequence, const std::string& structure,
+               const knotergy::rnastructure_param& rsp,
+               knotergy::PKFreeEnergyModel model = knotergy::PKFreeEnergyModel::efn2,
+               bool with_pk_dangles = false) {
+    const knotergy::ProcessedRNAEntry rna = process(sequence, structure);
+    knotergy::LoopFactory factory(rna);
+    const knotergy::AllParams params(
+        {}, rsp, {},
+        knotergy::PseudoknotParams::load_pk_param(pkp_file, knotergy::RoundMethod::None), model);
+    const knotergy::ComputeEnergy result(factory.get_root_node(), rna, params, with_pk_dangles);
+    return result.getInfiniteEnergyFlag() ? INF : result.getEnergy() * 100;
 }
 
 }  // namespace
@@ -774,6 +789,8 @@ TEST(RNAstructureEnergies, TotalsMatchEfn2) {
     };
     for (const StructureCase& c : cases) {
         EXPECT_EQ(total(c.sequence, c.structure, rsp), c.expected) << c.what << ": " << c.sequence;
+        EXPECT_NEAR(compute(c.sequence, c.structure, rsp), c.expected, 1e-6)
+            << c.what << ": " << c.sequence;
     }
 }
 
@@ -804,6 +821,7 @@ TEST(RNAstructureEnergies, ExteriorLoopsWithModifiedBases) {
 
     // Total energy = -8.1
     EXPECT_EQ(total("6GGACAAAAGUCC6G6GGA6ACUCA", ".((((....)))).(((....))).", rsp), -810);
+    EXPECT_NEAR(compute("6GGACAAAAGUCC6G6GGA6ACUCA", ".((((....)))).(((....))).", rsp), -810, 1e-6);
 }
 
 // efn2 -a m6A -w, efn2 -a PSU -w and efn2 -a 1 -w
@@ -955,6 +973,9 @@ TEST(RNAstructureEnergies, SimpleRuleAndNoCoaxialStacking) {
     for (const Case& c : cases) {
         EXPECT_EQ(total(c.sequence, c.structure, rsp, simple), c.simple)
             << c.what << ": " << c.sequence;
+        EXPECT_NEAR(compute(c.sequence, c.structure, rsp, knotergy::PKFreeEnergyModel::enf2Simple),
+                    c.simple, 1e-6)
+            << c.what << ": " << c.sequence;
         EXPECT_EQ(total(c.sequence, c.structure, rsp, simple, off), c.folding)
             << c.what << ": " << c.sequence;
     }
@@ -970,6 +991,39 @@ TEST(RNAstructureEnergies, UnknownSymbolsAreReported) {
         EXPECT_NE(std::string(e.what()).find("symbol: Z at position 5"), std::string::npos)
             << e.what();
     }
+}
+
+// Dirks-Pierce penalties, -138 + 2 bands * 246 + 9 unpaired * 6 = 408, with RNAstructure's loops
+// times 0.89 (stacks) and 0.74 (internal loops)
+TEST(ComputeEnergy, PseudoknotsWithRNAstructureParameters) {
+    const knotergy::rnastructure_param rsp =
+        knotergy::RNAstructureParams::load("turner2004", {"m6A"});
+    const std::string structure = "(((...[[[...)))...]]]";
+
+    EXPECT_NEAR(compute("GGGAAACCCAAACCCAAAGGG", structure, rsp), 408 + 4 * -330 * 0.89, 1e-6);
+    // m6A in a stack and in a bulge of the first band
+    EXPECT_NEAR(compute("GG6AAACCCAAAUCCAAAGGG", structure, rsp), 408 + (3 * -330 - 180) * 0.89,
+                1e-6);
+    EXPECT_NEAR(compute("66GGAAACCCAAACCUAAAGGG", "(.((...[[[...)))...]]]", rsp),
+                408 + 3 * -330 * 0.89 + 180 * 0.74, 1e-6);
+
+    // Their dangles only work with ViennaRNA's parameters
+    EXPECT_THROW((void) compute("GGGAAACCCAAACCCAAAGGG", structure, rsp,
+                                knotergy::PKFreeEnergyModel::efn2, true),
+                 knotergy::DetailedException);
+}
+
+TEST(ComputeEnergy, WhatRNAstructureForbidsIsInfinite) {
+    const knotergy::rnastructure_param rsp = knotergy::RNAstructureParams::load();
+
+    // an A-A pair at a stack and at an internal loop, outside and inside a band
+    EXPECT_EQ(compute("GAGAAAACAC", "(((....)))", rsp), INF);
+    EXPECT_EQ(compute("AAGGAAAACCAA", "(.((....)).)", rsp), INF);
+    EXPECT_EQ(compute("AGGAAACCCAAACCAAAAGGG", "(((...[[[...)))...]]]", rsp), INF);
+    EXPECT_EQ(compute("AAGGAAACCCAAACCAAAAAGGG", "(.((...[[[...)).)...]]]", rsp), INF);
+    // two nucleotides inside a hairpin and inside a band
+    EXPECT_EQ(compute("GGACAAGUCC", "((((..))))", rsp), INF);
+    EXPECT_EQ(compute("GGCCCCGG", "(([[))]]", rsp), INF);
 }
 
 TEST(EnergyFunctions, HairpinFollowsTheSelectedModel) {

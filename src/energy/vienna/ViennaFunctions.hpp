@@ -34,28 +34,6 @@ class ViennaFunctions {
                                           const vrna_md_param& vp);
 
     /**
-     * @brief Calculate stacking energy for two consecutive base pairs.
-     *
-     * @param node The loop node representing the stacking pair.
-     * @param sequence The RNA nucleotide sequence.
-     * @param vp The ViennaRNA model parameters.
-     * @return Stacking energy in centicalories.
-     */
-    [[nodiscard]] static int stack_energy(const LoopNode& node, const std::string& sequence,
-                                          const vrna_md_param& vp);
-
-    /**
-     * @brief Calculate stacking energy for two consecutive base pairs.
-     *
-     * @param pair The outer base pair.
-     * @param child The inner base pair.
-     * @param sequence The RNA nucleotide sequence.
-     * @return Stacking energy in centicalories.
-     */
-    [[nodiscard]] static int stack_energy(PKBasePair pair, PKBasePair child,
-                                          const std::string& sequence, const vrna_md_param& vp);
-
-    /**
      * @brief Calculate hairpin loop energy.
      *
      * @param i 5' position of closing base pair.
@@ -69,28 +47,6 @@ class ViennaFunctions {
                                             const vrna_md_param& vp);
 
     /**
-     * @brief Calculate hairpin loop energy.
-     *
-     * @param node The loop node representing the hairpin loop.
-     * @param sequence The RNA nucleotide sequence.
-     * @param is_inf Whether the energy is infinite (hairpin loop size < 3).
-     * @return Hairpin loop energy in centicalories.
-     */
-    [[nodiscard]] static int hairpin_energy(const LoopNode& node, const std::string& sequence,
-                                            bool& is_inf, const vrna_md_param& vp);
-
-    /**
-     * @brief Calculate hairpin loop energy.
-     *
-     * @param pair The closing base pair of the hairpin loop.
-     * @param sequence The RNA nucleotide sequence.
-     * @param is_inf Whether the energy is infinite (hairpin loop size < 3).
-     * @return Hairpin loop energy in centicalories.
-     */
-    [[nodiscard]] static int hairpin_energy(const PKBasePair& pair, const std::string& sequence,
-                                            bool& is_inf, const vrna_md_param& vp);
-
-    /**
      * @brief Calculate internal loop or bulge energy.
      *
      * @param i 5' position of outer base pair.
@@ -102,21 +58,6 @@ class ViennaFunctions {
      */
     [[nodiscard]] static int internal_loop_energy(std::size_t i, std::size_t j, std::size_t ci,
                                                   std::size_t cj, const std::string& sequence,
-                                                  const vrna_md_param& vp);
-
-    [[nodiscard]] static int internal_loop_energy(const LoopNode& node, const std::string& sequence,
-                                                  const vrna_md_param& vp);
-
-    /**
-     * @brief Calculate internal loop or bulge energy.
-     *
-     * @param pair The outer base pair.
-     * @param child The inner base pair.
-     * @param sequence The RNA nucleotide sequence.
-     * @return Internal loop energy in centicalories.
-     */
-    [[nodiscard]] static int internal_loop_energy(PKBasePair pair, PKBasePair child,
-                                                  const std::string& sequence,
                                                   const vrna_md_param& vp);
 
     /**

@@ -18,7 +18,7 @@ int EnergyFunctions::stack(const std::size_t i, const std::size_t j, const std::
         return RNAstructureFunctions::stack_energy(i, j, ci, cj, sequence, mod_sequence, rsp_);
     }
 
-    if (!mp_.empty()) {
+    if (!mod_sequence.empty()) {
         return ModStack::find_mod_stack_energy(i, j, ci, cj, sequence, mod_sequence, vp_, mp_);
     }
 
@@ -119,7 +119,7 @@ int EnergyFunctions::hairpin(const std::size_t i, const std::size_t j, const std
         return RNAstructureFunctions::hairpin_energy(i, j, sequence, mod_sequence, rsp_, is_inf);
     }
 
-    if (!mp_.empty()) {
+    if (!mod_sequence.empty()) {
         return ModHairpin::find_mod_hairpin_energy(i, j, sequence, mod_sequence, vp_, mp_, is_inf);
     }
 
@@ -138,7 +138,7 @@ int EnergyFunctions::internal(const std::size_t i, const std::size_t j, const st
                                                            rsp_);
     }
 
-    if (!mp_.empty()) {
+    if (!mod_sequence.empty()) {
         return ModInternal::find_mod_internal_energy(i, j, ci, cj, mod_sequence, sequence, vp_,
                                                      mp_);
     }
@@ -159,7 +159,7 @@ int EnergyFunctions::multibranch(const LoopNode& node, const ProcessedRNAEntry& 
                                                              : rnastructure::MultibranchRule::Efn2);
     }
 
-    if (!mp_.empty()) {
+    if (pRNA.has_modified_bases()) {
         return ModMultiloop::find_mod_multiloop_energy(node, pRNA, vp_, mp_);
     }
 
@@ -176,7 +176,7 @@ int EnergyFunctions::external(const std::vector<LoopNode*>& children,
         return RNAstructureFunctions::external_energy(children, pRNA, rsp_);
     }
 
-    if (!mp_.empty()) {
+    if (pRNA.has_modified_bases()) {
         return ModExternal::find_mod_external_energy(children, pRNA, vp_, mp_);
     }
 

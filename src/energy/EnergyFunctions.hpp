@@ -11,7 +11,7 @@ namespace knotergy {
 
 class EnergyFunctions {
    public:
-    EnergyFunctions(AllParams& params)
+    EnergyFunctions(const AllParams& params)
         : params_(params),
           vp_(params.vp_),
           rsp_(params.rsp_),

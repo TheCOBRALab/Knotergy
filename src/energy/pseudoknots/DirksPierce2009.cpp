@@ -1,8 +1,7 @@
 #include "DirksPierce2009.hpp"
 
+#include "energy/EnergyFunctions.hpp"
 #include "energy/modified_bases/ModBaseUtils.hpp"
-#include "energy/modified_bases/ModInternal.hpp"
-#include "energy/modified_bases/ModStack.hpp"
 #include "loop_tree/LoopFactory.hpp"
 #include "utils/common.hpp"
 
@@ -11,24 +10,24 @@
 namespace knotergy {
 
 double DirksPierce2009::pseudoknot_energy(LoopNode& node, const ProcessedRNAEntry& processed_rna,
-                                          const vrna_md_param& vp, const all_mod_params& mp,
-                                          const pk_param& pkp, bool& is_inf,
+                                          const AllParams& params, bool& is_inf,
                                           const bool pk_dangles) {
     // Where most of the energy calculations are done
     // Populate the breakdown with all the energies and information for reporting
-    double energy = get_pk_energy(node, processed_rna, vp, mp, pkp, is_inf);
+    double energy = get_pk_energy(node, processed_rna, params, is_inf);
 
     // WIP, will add dangles to get_pk_energy once implementation is complete
     if (pk_dangles) {
-        energy += pk_dangling_energy(node, processed_rna, vp, mp);
+        energy += pk_dangling_energy(node, processed_rna, params.vp_, params.mp_);
     }
 
     return energy;
 }
 
 double DirksPierce2009::get_pk_energy(LoopNode& node, const ProcessedRNAEntry& processed_rna,
-                                      const vrna_md_param& vp, const all_mod_params& mp,
-                                      const pk_param& pkp, bool& is_inf) {
+                                      const AllParams& params, bool& is_inf) {
+    const pk_param& pkp = params.pkp_;
+
     // Calculate the number of unpaired bases outside of bands
 
     // Store breakdown information (excluding energies)
@@ -44,7 +43,7 @@ double DirksPierce2009::get_pk_energy(LoopNode& node, const ProcessedRNAEntry& p
     node.pk_level_energy = init_penalty + band_penalty + unpaired_penalty + cr_penalty;
 
     // Compute loop-specific energies for each band in the pseudoknot
-    double loop_energies = compute_loop_energies(node, processed_rna, vp, mp, pkp, is_inf);
+    double loop_energies = compute_loop_energies(node, processed_rna, params, is_inf);
 
     return round_energy(node.pk_level_energy + loop_energies, pkp.round);
 }
@@ -120,8 +119,7 @@ double DirksPierce2009::get_init_penalty(const LoopNode& node, const knotergy::p
 
 double DirksPierce2009::compute_loop_energies(LoopNode& node,
                                               const ProcessedRNAEntry& processed_rna,
-                                              const vrna_md_param& vp, const all_mod_params& mp,
-                                              const knotergy::pk_param& pkp, bool& is_inf) {
+                                              const AllParams& params, bool& is_inf) {
     double energy = 0;
 
     for (Band& band : node.bands) {
@@ -133,13 +131,13 @@ double DirksPierce2009::compute_loop_energies(LoopNode& node,
             PKBasePair& next_bp = bps[idx + 1];
             switch (bp.loop_type) {
                 case LoopType::Stack:
-                    bp.energy = pk_stack_energy(bp, next_bp, processed_rna, vp, pkp, mp);
+                    bp.energy = pk_stack_energy(bp, next_bp, processed_rna, params);
                     break;
                 case LoopType::Internal:
-                    bp.energy = pk_internal_energy(bp, next_bp, processed_rna, vp, pkp, mp);
+                    bp.energy = pk_internal_energy(bp, next_bp, processed_rna, params);
                     break;
                 case LoopType::Multibranch:
-                    bp.energy = pk_multiloop_energy(bp, next_bp, processed_rna, pkp);
+                    bp.energy = pk_multiloop_energy(bp, next_bp, processed_rna, params.pkp_);
                     break;
                 default:
                     THROW_ERROR("Invalid loop type for base pair (" + std::to_string(bp.i) + ", " +
@@ -147,12 +145,14 @@ double DirksPierce2009::compute_loop_energies(LoopNode& node,
                                 std::to_string(node.begin) + ", " + std::to_string(node.end) +
                                 "). Loop type must be Stack, Internal, or Multibranch.");
             }
+            bp.is_inf = bp.energy >= INF;
+            is_inf |= bp.is_inf;
             energy += bp.energy;
         }
 
         // Handle the innermost base pair of the band (last base pair)
         PKBasePair& innermost_bp = bps.back();
-        innermost_bp.energy = pk_innermost_energy(innermost_bp, vp);
+        innermost_bp.energy = pk_innermost_energy(innermost_bp);
         is_inf = is_inf | innermost_bp.is_inf;
         energy += innermost_bp.energy;
 
@@ -226,11 +226,11 @@ double DirksPierce2009::pk_dangling_energy(const LoopNode& node,
 }
 
 // Checks if innermost base pair is infinite energy or not
-double DirksPierce2009::pk_innermost_energy(PKBasePair& bp, const vrna_md_param& vp) {
+double DirksPierce2009::pk_innermost_energy(PKBasePair& bp) {
     // check if the band is valid (has at least 3 base pairs to avoid infinite energy)
     std::size_t size = bp.j - bp.i - 1;
 
-    if (size <= 30 && vp.p->hairpin[size] == INF) {
+    if (size < 3) {
         PRINT_WARNING("Band with borders (" + std::to_string(bp.i + 1) + ", " +
                       std::to_string(bp.j + 1) +
                       ") are too close (usually < 3 base pairs), resulting in infinite energy.");
@@ -242,30 +242,26 @@ double DirksPierce2009::pk_innermost_energy(PKBasePair& bp, const vrna_md_param&
 
 double DirksPierce2009::pk_stack_energy(const PKBasePair& bp, const PKBasePair& next_bp,
                                         const ProcessedRNAEntry& processed_rna,
-                                        const vrna_md_param& vp, const knotergy::pk_param& pkp,
-                                        const all_mod_params& mp) {
-    const std::string& sequence = processed_rna.get_sequence();
+                                        const AllParams& params) {
+    int stack_energy = EnergyFunctions(params).stack(bp.i, bp.j, next_bp.i, next_bp.j,
+                                                     processed_rna.get_sequence(),
+                                                     processed_rna.get_modified_sequence());
+    if (stack_energy >= INF) return INF;
 
-    int stack_energy = processed_rna.has_modified_bases()
-                           ? ModStack::find_mod_stack_energy(bp, next_bp, processed_rna, vp, mp)
-                           : ViennaFunctions::stack_energy(bp, next_bp, sequence, vp);
-
-    double stack_pk_energy = stack_energy * pkp.pk_stack_x;
-    return round_energy(stack_pk_energy, pkp.round);
+    double stack_pk_energy = stack_energy * params.pkp_.pk_stack_x;
+    return round_energy(stack_pk_energy, params.pkp_.round);
 }
 
 double DirksPierce2009::pk_internal_energy(const PKBasePair& bp, const PKBasePair& next_bp,
                                            const ProcessedRNAEntry& processed_rna,
-                                           const vrna_md_param& vp, const knotergy::pk_param& pkp,
-                                           const all_mod_params& mp) {
-    const std::string& sequence = processed_rna.get_sequence();
-    int internal_energy =
-        processed_rna.has_modified_bases()
-            ? ModInternal::find_mod_internal_energy(bp, next_bp, processed_rna, vp, mp)
-            : ViennaFunctions::internal_loop_energy(bp, next_bp, sequence, vp);
-    double internal_pk_energy = internal_energy * pkp.pk_internal_x;
+                                           const AllParams& params) {
+    int internal_energy = EnergyFunctions(params).internal(bp.i, bp.j, next_bp.i, next_bp.j,
+                                                           processed_rna.get_sequence(),
+                                                           processed_rna.get_modified_sequence());
+    if (internal_energy >= INF) return INF;
 
-    return round_energy(internal_pk_energy, pkp.round);
+    double internal_pk_energy = internal_energy * params.pkp_.pk_internal_x;
+    return round_energy(internal_pk_energy, params.pkp_.round);
 }
 
 double DirksPierce2009::pk_multiloop_energy(const PKBasePair& bp, const PKBasePair& next_bp,

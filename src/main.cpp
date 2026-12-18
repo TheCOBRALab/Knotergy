@@ -30,9 +30,8 @@ EnergyResult evaluate_entry(const knotergy::RNAEntry& rna, const knotergy::CLIAr
     const knotergy::ProcessedRNAEntry processed_rna =
         knotergy::RNAProcessor::process_rna(rna, params.mp_, args.convert);
     knotergy::LoopFactory factory(processed_rna);
-    knotergy::ComputeEnergy calculator(factory.get_root_node(), processed_rna, params.vp_,
-                                       params.pkp_, params.mp_, args.pk_dangles,
-                                       args.efn2_correction, args.verbosity);
+    knotergy::ComputeEnergy calculator(factory.get_root_node(), processed_rna, params,
+                                       args.pk_dangles, args.efn2_correction, args.verbosity);
     return {calculator.getEnergy(), calculator.getInfiniteEnergyFlag(), {}};
 }
 
@@ -70,11 +69,6 @@ int run_knotergy(const knotergy::CLIArgs& args) {
 
     // The header of knotergy which includes the breakdown of the parameters and settings
     knotergy::OutputManager::print_parameter_report(params, args.efn2_correction);
-
-    // ComputeEnergy does not go through EnergyFunctions yet: it calls ViennaRNA's functions.
-    if (params.pk_free_energy_model_ != knotergy::PKFreeEnergyModel::ViennaRNA2) {
-        THROW_ERROR("Structures cannot be evaluated with RNAstructure's parameters yet.");
-    }
 
     // ------------------------- Reading Inputs From File -----------------------------
     const std::vector<knotergy::RNAEntry> inputs =

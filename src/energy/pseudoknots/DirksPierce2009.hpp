@@ -2,8 +2,7 @@
 
 #include "energy/dangles/DangleUtils.hpp"
 #include "energy/vienna/ViennaFunctions.hpp"
-#include "io/parameters/PseudoknotParams.hpp"
-#include "io/parameters/ViennaParams.hpp"
+#include "io/parameters/AllParams.hpp"
 #include "loop_tree/LoopNode.hpp"
 
 namespace knotergy {
@@ -25,17 +24,14 @@ class DirksPierce2009 {
      *
      * @param node The loop node representing the pseudoknot.
      * @param processed_rna The processed RNA entry with structural information.
-     * @param vp ViennaRNA model parameters.
-     * @param mp Modified base parameters.
-     * @param pkp Pseudoknot parameters.
+     * @param params The energy parameters and which energy model to use.
      * @param is_inf Reference to a boolean flag indicating if the energy is infinite.
      * @param pk_dangles Whether to include pseudoknot dangle energy contributions (default: false).
      * @return Total pseudoknot energy in centicalories.
      */
     [[nodiscard]] static double pseudoknot_energy(LoopNode& node,
                                                   const ProcessedRNAEntry& processed_rna,
-                                                  const vrna_md_param& vp, const all_mod_params& mp,
-                                                  const pk_param& pkp, bool& is_inf,
+                                                  const AllParams& params, bool& is_inf,
                                                   const bool pk_dangles = false);
 
     [[nodiscard]] static DangleSet get_pk_dangle_set(
@@ -46,8 +42,7 @@ class DirksPierce2009 {
    private:
     [[nodiscard]] static double get_pk_energy(LoopNode& node,
                                               const ProcessedRNAEntry& processed_rna,
-                                              const vrna_md_param& vp, const all_mod_params& mp,
-                                              const pk_param& pkp, bool& is_inf);
+                                              const AllParams& params, bool& is_inf);
 
     /**
      * @brief Calculate initialization penalty for a pseudoknot based on its parent loop type.
@@ -86,17 +81,13 @@ class DirksPierce2009 {
      *
      * @param node The pseudoknot loop node.
      * @param processed_rna The processed RNA entry with structural information.
-     * @param vp ViennaRNA model parameters.
-     * @param mp Modified base parameters.
-     * @param pkp Pseudoknot parameters.
+     * @param params The energy parameters and which energy model to use.
      * @param is_inf Reference to a boolean flag indicating if the energy is infinite.
      * @return Total loop energies in centicalories.
      */
     [[nodiscard]] static double compute_loop_energies(LoopNode& node,
                                                       const ProcessedRNAEntry& processed_rna,
-                                                      const vrna_md_param& vp,
-                                                      const all_mod_params& mp,
-                                                      const knotergy::pk_param& pkp, bool& is_inf);
+                                                      const AllParams& params, bool& is_inf);
 
     /**
      * @brief Checks if the innermost base pair has infinite energy.
@@ -105,49 +96,40 @@ class DirksPierce2009 {
      * (less than 3 base pairs apart)
      *
      * @param bp The innermost base pair of the pseudoknot band.
-     * @param vp ViennaRNA model parameters.
      * @param is_inf Reference to a boolean that will be set to true if the energy is infinite.
      * @return The energy of the innermost base pair (0 if valid, INF if invalid).
      */
-    [[nodiscard]] static double pk_innermost_energy(PKBasePair& bp, const vrna_md_param& vp);
+    [[nodiscard]] static double pk_innermost_energy(PKBasePair& bp);
 
     /**
      * @brief Calculate stacking energy for base pairs in a pseudoknot band.
      *
-     * Applies the pseudoknot stacking multiplier to the standard ViennaRNA stacking energy.
+     * Applies the pseudoknot stacking multiplier to the standard stacking energy.
      *
      * @param bp The outer base pair.
      * @param next_bp The inner (stacked) base pair.
      * @param processed_rna The processed RNA entry with structural information.
-     * @param vp ViennaRNA model parameters.
-     * @param mp Modified base parameters.
-     * @param pkp Pseudoknot parameters.
+     * @param params The energy parameters and which energy model to use.
      * @return Stacking energy with pseudoknot multiplier in centicalories.
      */
     [[nodiscard]] static double pk_stack_energy(const PKBasePair& bp, const PKBasePair& next_bp,
                                                 const ProcessedRNAEntry& processed_rna,
-                                                const vrna_md_param& vp,
-                                                const knotergy::pk_param& pkp,
-                                                const all_mod_params& mp);
+                                                const AllParams& params);
 
     /**
      * @brief Calculate internal loop energy for base pairs in a pseudoknot band.
      *
-     * Applies the pseudoknot internal loop multiplier to the standard ViennaRNA internal loop
-     * energy.
+     * Applies the pseudoknot internal loop multiplier to the standard internal loop energy.
      *
      * @param bp The outer base pair.
      * @param next_bp The inner base pair.
      * @param processed_rna The processed RNA entry with structural information.
-     * @param vp ViennaRNA model parameters.
-     * @param pkp Pseudoknot parameters.
+     * @param params The energy parameters and which energy model to use.
      * @return Internal loop energy with pseudoknot multiplier in centicalories.
      */
     [[nodiscard]] static double pk_internal_energy(const PKBasePair& bp, const PKBasePair& next_bp,
                                                    const ProcessedRNAEntry& processed_rna,
-                                                   const vrna_md_param& vp,
-                                                   const knotergy::pk_param& pkp,
-                                                   const all_mod_params& mp);
+                                                   const AllParams& params);
 
     /**
      * @brief Calculate multiloop energy nested between base pairs in a pseudoknot band.

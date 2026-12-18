@@ -26,18 +26,6 @@ int ViennaFunctions::stack_energy(std::size_t i, std::size_t j, std::size_t ci, 
     return vp.p->stack[type][child_type] + salt_stack_correction;
 }
 
-int ViennaFunctions::stack_energy(const LoopNode& node, const std::string& sequence,
-                                  const vrna_md_param& vp) {
-    return stack_energy(node.begin, node.end, node.children[0]->begin, node.children[0]->end,
-                        sequence, vp);
-}
-
-// Helper function for stack_energy that takes PKBasePair objects instead of indices
-int ViennaFunctions::stack_energy(PKBasePair pair, PKBasePair child, const std::string& sequence,
-                                  const vrna_md_param& vp) {
-    return stack_energy(pair.i, pair.j, child.i, child.j, sequence, vp);
-}
-
 // --------------------------------------------
 //             Hairpin Energy
 // --------------------------------------------
@@ -76,16 +64,6 @@ int ViennaFunctions::hairpin_energy(std::size_t i, std::size_t j, const std::str
     return viennarna::vrna_E_hairpin(size, pair_type, si1, sj1, loop_seq, vp.p);
 }
 
-int ViennaFunctions::hairpin_energy(const LoopNode& node, const std::string& sequence, bool& is_inf,
-                                    const vrna_md_param& vp) {
-    return hairpin_energy(node.begin, node.end, sequence, is_inf, vp);
-}
-
-int ViennaFunctions::hairpin_energy(const PKBasePair& pair, const std::string& sequence,
-                                    bool& is_inf, const vrna_md_param& vp) {
-    return hairpin_energy(pair.i, pair.j, sequence, is_inf, vp);
-}
-
 // --------------------------------------------
 //            Internal Loop Energy
 // --------------------------------------------
@@ -108,17 +86,6 @@ int ViennaFunctions::internal_loop_energy(std::size_t i, std::size_t j, std::siz
     int sp1 = ViennaUtils::fast_nucleotide_encode(sequence[ci - 1]);  // 5' nt of child
     int sq1 = ViennaUtils::fast_nucleotide_encode(sequence[cj + 1]);  // 3' nt of child
     return viennarna::vrna_E_internal(n1, n2, type1, type2, si1, sj1, sp1, sq1, vp.p);
-}
-
-int ViennaFunctions::internal_loop_energy(const LoopNode& node, const std::string& sequence,
-                                          const vrna_md_param& vp) {
-    return internal_loop_energy(node.begin, node.end, node.children[0]->begin,
-                                node.children[0]->end, sequence, vp);
-}
-
-int ViennaFunctions::internal_loop_energy(PKBasePair pair, PKBasePair child,
-                                          const std::string& sequence, const vrna_md_param& vp) {
-    return internal_loop_energy(pair.i, pair.j, child.i, child.j, sequence, vp);
 }
 
 // --------------------------------------------

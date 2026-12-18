@@ -10,7 +10,8 @@ double pipeline(std::string input_file, std::string param_file,
     knotergy::ProcessedRNAEntry processed_rna(knotergy::RNAProcessor::process_rna(std::move(rna)));
     knotergy::LoopFactory factory(processed_rna);
     knotergy::all_mod_params mp;  // empty for no modified bases
-    knotergy::ComputeEnergy energy(factory.get_root_node(), processed_rna, vp, pkp, mp);
+    const knotergy::AllParams params(vp, mp, pkp);
+    knotergy::ComputeEnergy energy(factory.get_root_node(), processed_rna, params);
 
     return energy.getEnergy();
 }
