@@ -1,9 +1,8 @@
 #include "energy/FoldingEnergy.hpp"
 
-#include "energy/modified_bases/ModExternal.hpp"
+#include "energy/modified_bases/ModBaseUtils.hpp"
 #include "energy/modified_bases/ModHairpin.hpp"
 #include "energy/modified_bases/ModInternal.hpp"
-#include "energy/modified_bases/ModMultiloop.hpp"
 #include "energy/rna_structure/RNAstructureUtils.hpp"
 #include "energy/vienna/ViennaUtils.hpp"
 #include "preprocessing/RNAProcessor.hpp"
@@ -135,14 +134,8 @@ int FoldingEnergy::mod_stem(Stem stem, std::size_t i, std::size_t j, Stacking st
                           (n3 >= 0 && m_[q + 1] != 0);
     if (!modified || type == 0) return vienna_stem(stem, i, j, stacking);
 
-    // The functions of Knotergy's evaluator take the pair as a loop node.
-    const LoopNode node(ClosedRegion(i, j));
-    const std::vector<std::string_view>& symbols = rna_.get_modified_sequence();
-    const vrna_md_param& vp = params_.vp_;
-    return stem == Stem::External
-               ? ModExternal::mod_exterior_stem(node, n5, n3, type, symbols, vp, params_.mp_)
-               : ModMultiloop::mod_multibranch_stem(node, n5, n3, type, symbols, vp, params_.mp_,
-                                                    closing);
+    return ModBaseUtils::get_stem_energy(i, j, type, n5, n3, rna_.get_modified_sequence(),
+                                         params_.vp_, params_.mp_, stem == Stem::External, closing);
 }
 
 // ---------------- RNAstructure's functions ----------------

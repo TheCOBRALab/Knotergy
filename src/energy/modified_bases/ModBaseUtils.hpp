@@ -1,12 +1,16 @@
 #pragma once
-#include "energy/dangles/Dangle1.hpp"
 #include "energy/vienna/ViennaFunctions.hpp"
 #include "energy/vienna/ViennaUtils.hpp"
 #include "preprocessing/RNAProcessor.hpp"
 #include "utils/common.hpp"
 
-namespace viennarna = thermorna::viennarna;
+#include <ViennaRNA/eval/exterior.hpp>
+#include <ViennaRNA/eval/multibranch.hpp>
 
+#include <initializer_list>
+#include <string>
+#include <string_view>
+#include <utility>
 #include <vector>
 
 namespace knotergy {
@@ -17,132 +21,53 @@ namespace knotergy {
  */
 enum class ModLookup { Stacking, TerminalAU, Mismatch, Dangle5, Dangle3 };
 
-// Stores the differences in energy contributions due to modified bases
-struct ModDiffs {
-    ModDiffs() : terminalAU{0}, mismatch{0}, n5d{0}, n3d{0} {}
-    ModDiffs(int terminal_diff, int mismatch_diff, int n5d_diff, int n3d_diff)
-        : terminalAU{terminal_diff}, mismatch{mismatch_diff}, n5d{n5d_diff}, n3d{n3d_diff} {}
-    const int terminalAU;
-    const int mismatch;
-    const int n5d;
-    const int n3d;
-};
-
+/**
+ * @brief Energies of sequences with modified bases.
+ *
+ * The JSON files only have some of the energies. get_mod_energy() is the one place that chooses
+ * between the modified and the unmodified energy; every other function goes through it.
+ *
+ * is_closing: the pair i-j closes the loop, so it is read from inside, as j-i with j - 1 and i + 1
+ * next to it.
+ */
 class ModBaseUtils {
    public:
     /**
-     * @brief Join string views at specified indices into a single string.
+     * @brief Get the modified energy of a few bases, or unmod_energy if there is none.
      *
-     * @param indices Vector of sequence indices.
-     * @param mod_sequence The modified RNA sequence (grapheme views).
-     * @return Concatenated string of bases at the specified indices.
-     *
-     * NOTE: Should move to general utils if used outside of modified base energy calculations
+     * @param indices Positions of the bases, in the order of the keys in the JSON files.
+     * @param lookup_type Type of energy lookup (Stacking, TerminalAU, etc.).
+     * @param unmod_energy The unmodified energy to use as fallback.
+     * @param mod_sequence The modified RNA sequence (grapheme views); empty without modified bases.
+     * @param mp Modified base parameters.
+     * @param temperature Temperature in Celsius, for values that have an enthalpy.
+     * @return Energy value in centicalories.
      */
-    [[nodiscard]] static std::string join_string_views(
-        std::vector<std::size_t> indices, const std::vector<std::string_view>& mod_sequence) {
-        std::string key;
-        std::size_t total = 0;
+    [[nodiscard]] static int get_mod_energy(std::initializer_list<std::size_t> indices,
+                                            ModLookup lookup_type, int unmod_energy,
+                                            const std::vector<std::string_view>& mod_sequence,
+                                            const all_mod_params& mp, double temperature) {
+        if (mod_sequence.empty()) return unmod_energy;
 
-        // Calculate total size needed
         for (std::size_t idx : indices) {
             if (idx >= mod_sequence.size()) {
                 THROW_ERROR("Index " + std::to_string(idx) +
                             " is out of bounds for modified sequence of size " +
                             std::to_string(mod_sequence.size()));
             }
-            total += mod_sequence[idx].size();
         }
-        key.reserve(total);
 
-        // Concatenate string views
+        // Look for the key in the parameters of each modified base in it
         for (std::size_t idx : indices) {
-            key.append(mod_sequence[idx]);
-        }
-        return key;
-    }
+            if (RNAProcessor::is_unmodified_base(mod_sequence[idx])) continue;
 
-    /**
-     * @brief Find unique modified bases at specified sequence positions.
-     *
-     * @param indices Vector of sequence indices to check.
-     * @param mod_sequence The modified RNA sequence (grapheme views).
-     * @return Vector of unique modified base string views found at those positions.
-     */
-    [[nodiscard]] static std::vector<std::string_view> unique_modified_bases_at_indices(
-        std::vector<std::size_t> indices, const std::vector<std::string_view>& mod_sequence) {
-        std::vector<std::string_view> modified;
-        if (mod_sequence.empty())
-            return modified;  // no modified sequence provided, return empty vector
-        modified.reserve(indices.size());
-        for (std::size_t idx : indices) {
-            if (!RNAProcessor::is_unmodified_base(mod_sequence[idx]) &&
-                std::find(modified.begin(), modified.end(), mod_sequence[idx]) == modified.end()) {
-                modified.push_back(mod_sequence[idx]);
-            }
-        }
-        return modified;
-    }
+            std::string key;
+            for (std::size_t k : indices) key.append(mod_sequence[k]);
 
-    [[nodiscard]] static std::vector<std::string_view> unique_mod_bases_in_string(
-        const std::string& str) {
-        std::vector<std::string_view> graphemes = ProcessedRNAEntry::parse_modified_sequence(str);
-        std::vector<std::string_view> unique_mod_bases;
-
-        for (const std::string_view& g : graphemes) {
-            if (!RNAProcessor::is_unmodified_base(g) &&
-                std::find(unique_mod_bases.begin(), unique_mod_bases.end(), g) ==
-                    unique_mod_bases.end()) {
-                unique_mod_bases.push_back(g);
-            }
-        }
-        return unique_mod_bases;
-    }
-
-    [[nodiscard]] static std::vector<std::string_view> unique_modified_bases_at_inner_edge(
-        std::size_t i, std::size_t j, const std::vector<std::string_view>& mod_sequence) {
-        return unique_modified_bases_at_indices({i, j, i + 1, j - 1}, mod_sequence);
-    }
-
-    [[nodiscard]] static std::vector<std::string_view> unique_modified_bases_at_outer_edge(
-        std::size_t i, std::size_t j, const std::vector<std::string_view>& mod_sequence) {
-        std::vector<std::size_t> indices;
-        indices.reserve(4);
-        indices.push_back(i);
-        indices.push_back(j);
-        if (i > 0) indices.push_back(i - 1);
-        if (j + 1 < mod_sequence.size()) indices.push_back(j + 1);
-        return unique_modified_bases_at_indices(indices, mod_sequence);
-    }
-
-    /**
-     * @brief Get modified energy or fall back to unmodified energy.
-     *
-     * Looks up the modified energy parameter for a given key and modified bases.
-     * Returns the unmodified energy if no modified parameter is found.
-     *
-     * @param key The parameter key to look up.
-     * @param modified Vector of modified base identifiers.
-     * @param mp Vector of modified base parameters.
-     * @param unmod_energy The unmodified energy to use as fallback.
-     * @param lookup_type Type of energy lookup (Stacking, Terminal, etc.).
-     * @return Energy value in centicalories.
-     */
-    [[nodiscard]] static int get_mod_energy(const std::string& key,
-                                            const std::vector<std::string_view>& unique_mod_bases,
-                                            const all_mod_params& mp, ModLookup lookup_type,
-                                            double temperature = 37.0) {
-        // If no modified bases are present, return the unmodified energy
-        if (unique_mod_bases.empty()) {
-            return NULL_ENERGY;
-        }
-
-        // Get the pointer to the correct energy map based on lookup type
-        for (const std::string_view& mod_base : unique_mod_bases) {
-            const modified_base_param* param = mp.get_modified_base_param(std::string(mod_base));
-
+            const std::string mod_base(mod_sequence[idx]);
+            const modified_base_param* param = mp.get_modified_base_param(mod_base);
             if (!param) {
-                THROW_ERROR("Modified base '" + std::string(mod_base) +
+                THROW_ERROR("Modified base '" + mod_base +
                             "' found in sequence but no parameters provided for it.");
             }
 
@@ -172,351 +97,160 @@ class ModBaseUtils {
                 default:
                     THROW_ERROR("Invalid ModLookup type: " +
                                 std::to_string(static_cast<int>(lookup_type)));
-                    break;
             }
 
-            // If the map exists, look up the energy for this key and return if found
-            if (energy_lookup) {
-                auto it = energy_lookup->find(key);
-                if (it != energy_lookup->end()) {
-                    int mod_energy = static_cast<int>(it->second * 100);
-                    // std::cout << "Modified base energy found for key: " << key << " -> " <<
-                    // mod_energy
-                    //           << " Diff: " << mod_energy - unmod_energy
-                    //           << std::endl;
-                    if (enthalpy_lookup) {
-                        auto enthalpy_it = enthalpy_lookup->find(key);
-                        if (enthalpy_it != enthalpy_lookup->end()) {
-                            int h = static_cast<int>(enthalpy_it->second * 100);
-                            mod_energy = static_cast<int>(
-                                h - (h - mod_energy) * ((temperature + 273.15) / 310.15));
-                        }
-                    }
-                    return mod_energy;
-                }
+            auto it = energy_lookup->find(key);
+            if (it == energy_lookup->end()) continue;
+
+            // Truncated like in ViennaRNA, not rounded: -2.03 becomes -202
+            int mod_energy = static_cast<int>(it->second * 100);
+            auto enthalpy_it = enthalpy_lookup->find(key);
+            if (enthalpy_it != enthalpy_lookup->end()) {
+                int h = static_cast<int>(enthalpy_it->second * 100);
+                mod_energy =
+                    static_cast<int>(h - (h - mod_energy) * ((temperature + 273.15) / 310.15));
             }
+            return mod_energy;
         }
 
-        return NULL_ENERGY;
+        return unmod_energy;
     }
 
-    [[nodiscard]] static int get_mismatch_mod_energy(
-        std::size_t i, std::size_t j, const std::vector<std::string_view>& mod_sequence,
-        const all_mod_params& mp, double temperature = 37.0, bool is_closing = false) {
-        if (mod_sequence.empty()) {
-            return NULL_ENERGY;
+    /// The same for one term of pair i-j: the key is made from the pair and its neighbours.
+    [[nodiscard]] static int get_mod_energy(std::size_t i, std::size_t j, ModLookup lookup_type,
+                                            int unmod_energy,
+                                            const std::vector<std::string_view>& mod_sequence,
+                                            const all_mod_params& mp, double temperature,
+                                            bool is_closing = false) {
+        if (is_closing) std::swap(i, j);
+
+        const auto lookup = [&](std::initializer_list<std::size_t> indices) {
+            return get_mod_energy(indices, lookup_type, unmod_energy, mod_sequence, mp,
+                                  temperature);
+        };
+        // Key orientation is intentionally flipped
+        // https://github.com/ViennaRNA/ViennaRNA/blob/2d5a5c364a801da075c42d51bfe2a4e02d1317ad/src/ViennaRNA/constraints/sc_cb_mod_parser.c#L385-L389
+        switch (lookup_type) {
+            case ModLookup::TerminalAU: return lookup({i, j});
+            case ModLookup::Mismatch:   return lookup({j, j + 1, i, i - 1});
+            case ModLookup::Dangle5:    return lookup({j, i, i - 1});
+            case ModLookup::Dangle3:    return lookup({j, i, j + 1});
+            default:                    THROW_ERROR("A stack has two pairs, use ModStack.");
         }
-        std::string mismatch_key = get_mismatch_key(i, j, mod_sequence, is_closing);
-        std::vector<std::string_view> unique_mod_bases = unique_mod_bases_in_string(mismatch_key);
-        int mod_energy =
-            get_mod_energy(mismatch_key, unique_mod_bases, mp, ModLookup::Mismatch, temperature);
-        return mod_energy;
     }
 
+    /// The 5' dangle of pair i-j
+    [[nodiscard]] static int get_dangle5_energy(std::size_t i, std::size_t j,
+                                                const ProcessedRNAEntry& pRNA,
+                                                const vrna_md_param& vp, const all_mod_params& mp,
+                                                bool is_closing = false) {
+        if (is_closing) std::swap(i, j);
+        const std::string& sequence = pRNA.get_sequence();
+        unsigned int type = ViennaUtils::get_pair_type(sequence[i], sequence[j], vp.md);
+        int n5d = ViennaUtils::fast_nucleotide_encode(sequence[i - 1]);
+        return get_mod_energy(i, j, ModLookup::Dangle5, vp.p->dangle5[type][n5d],
+                              pRNA.get_modified_sequence(), mp, vp.md.temperature);
+    }
+
+    /// The 3' dangle of pair i-j
+    [[nodiscard]] static int get_dangle3_energy(std::size_t i, std::size_t j,
+                                                const ProcessedRNAEntry& pRNA,
+                                                const vrna_md_param& vp, const all_mod_params& mp,
+                                                bool is_closing = false) {
+        if (is_closing) std::swap(i, j);
+        const std::string& sequence = pRNA.get_sequence();
+        unsigned int type = ViennaUtils::get_pair_type(sequence[i], sequence[j], vp.md);
+        int n3d = ViennaUtils::fast_nucleotide_encode(sequence[j + 1]);
+        return get_mod_energy(i, j, ModLookup::Dangle3, vp.p->dangle3[type][n3d],
+                              pRNA.get_modified_sequence(), mp, vp.md.temperature);
+    }
+
+    /// The terminal mismatch of pair i-j in an external or multibranch loop
     [[nodiscard]] static int get_mismatch_energy(std::size_t i, std::size_t j,
                                                  const ProcessedRNAEntry& pRNA,
                                                  const vrna_md_param& vp, const all_mod_params& mp,
                                                  bool is_external = false,
                                                  bool is_closing = false) {
-        const std::vector<std::string_view>& mod_sequence = pRNA.get_modified_sequence();
+        if (is_closing) std::swap(i, j);
         const std::string& sequence = pRNA.get_sequence();
-        double temperature = vp.md.temperature;
-
-        int energy = get_mismatch_mod_energy(i, j, mod_sequence, mp, temperature, is_closing);
-        if (energy != NULL_ENERGY) {
-            return energy;
-        } else {
-            // Fallback to unmodified energy
-            int n5d, n3d;
-            unsigned int pair_type;
-            if (is_closing) {
-                std::tie(n3d, n5d) = ViennaUtils::encode_inner_dangles(i, j, pRNA, vp.md);
-                pair_type = ViennaUtils::reverse_pair_type(sequence[i], sequence[j], vp.md);
-            } else {
-                std::tie(n5d, n3d) = ViennaUtils::encode_outer_dangles(i, j, pRNA, vp.md);
-                pair_type = ViennaUtils::get_pair_type(sequence[i], sequence[j], vp.md);
-            }
-            int unmod_mismatch_energy;
-            if (is_external) {
-                unmod_mismatch_energy = vp.p->mismatchExt[pair_type][n5d][n3d];
-            } else {
-                unmod_mismatch_energy = vp.p->mismatchM[pair_type][n5d][n3d];
-            }
-
-            return unmod_mismatch_energy;
-        }
+        unsigned int type = ViennaUtils::get_pair_type(sequence[i], sequence[j], vp.md);
+        int n5d = ViennaUtils::fast_nucleotide_encode(sequence[i - 1]);
+        int n3d = ViennaUtils::fast_nucleotide_encode(sequence[j + 1]);
+        int unmod_energy =
+            is_external ? vp.p->mismatchExt[type][n5d][n3d] : vp.p->mismatchM[type][n5d][n3d];
+        return get_mod_energy(i, j, ModLookup::Mismatch, unmod_energy, pRNA.get_modified_sequence(),
+                              mp, vp.md.temperature);
     }
 
     /**
-     * @brief Correction to the terminal mismatch of a pair in a hairpin or internal loop.
+     * @brief Energy of a stem in an external or multibranch loop, for every dangle model.
      *
-     * The modified mismatch energy minus the canonical multiloop mismatch energy of the same pair
-     * and neighbours.
+     * The same sum as ViennaRNA's vrna_E_exterior_stem and vrna_E_multibranch_stem.
      *
-     * @param is_closing If true, the mismatch inside the pair i.j (i + 1 and j - 1), as for the
-     *                   closing pair of the loop; otherwise the mismatch outside it (i - 1 and
-     *                   j + 1).
-     * @return The correction, or 0 if the parameters have no value for this mismatch.
+     * @param type Pair type as the loop sees the pair, so reversed with is_closing.
+     * @param n5d Nucleotide that dangles on the 5' side, -1 if none does.
+     * @param n3d Nucleotide that dangles on the 3' side, -1 if none does.
      */
+    [[nodiscard]] static int get_stem_energy(std::size_t i, std::size_t j, unsigned int type,
+                                             int n5d, int n3d,
+                                             const std::vector<std::string_view>& mod_sequence,
+                                             const vrna_md_param& vp, const all_mod_params& mp,
+                                             bool is_external, bool is_closing = false) {
+        if (mod_sequence.empty()) {
+            return is_external ? viennarna::vrna_E_exterior_stem(type, n5d, n3d, vp.p)
+                               : viennarna::vrna_E_multibranch_stem(type, n5d, n3d, vp.p);
+        }
+
+        const viennarna::vrna_param_t* P = vp.p;
+        const auto modified = [&](ModLookup lookup_type, int unmod_energy) {
+            return get_mod_energy(i, j, lookup_type, unmod_energy, mod_sequence, mp,
+                                  vp.md.temperature, is_closing);
+        };
+
+        int energy = modified(ModLookup::TerminalAU, type > 2 ? P->TerminalAU : 0);
+        if (!is_external) energy += P->MLintern[type];
+
+        if (n5d >= 0 && n3d >= 0) {
+            energy += modified(ModLookup::Mismatch, is_external ? P->mismatchExt[type][n5d][n3d]
+                                                                : P->mismatchM[type][n5d][n3d]);
+        } else if (n5d >= 0) {
+            energy += modified(ModLookup::Dangle5, P->dangle5[type][n5d]);
+        } else if (n3d >= 0) {
+            energy += modified(ModLookup::Dangle3, P->dangle3[type][n3d]);
+        }
+        return energy;
+    }
+
+    // ViennaRNA returns the energy of a hairpin or internal loop as one number, so for those the
+    // two functions below return what a modified base adds to it (0 if nothing is modified).
+
+    /// Correction to the terminal AU penalty of pair i-j
+    [[nodiscard]] static int loop_terminal_diff(std::size_t i, std::size_t j,
+                                                const std::string& sequence,
+                                                const std::vector<std::string_view>& mod_sequence,
+                                                const vrna_md_param& vp, const all_mod_params& mp) {
+        int terminal = ViennaFunctions::terminal_energy(i, j, sequence, vp);
+        return get_mod_energy(i, j, ModLookup::TerminalAU, terminal, mod_sequence, mp,
+                              vp.md.temperature) -
+               terminal;
+    }
+
+    /// Correction to the terminal mismatch of pair i-j
     [[nodiscard]] static int loop_mismatch_diff(std::size_t i, std::size_t j,
                                                 const std::string& sequence,
                                                 const std::vector<std::string_view>& mod_sequence,
                                                 const vrna_md_param& vp, const all_mod_params& mp,
                                                 bool is_closing) {
-        int mod_energy =
-            get_mismatch_mod_energy(i, j, mod_sequence, mp, vp.md.temperature, is_closing);
-        if (mod_energy == NULL_ENERGY) {
-            return 0;
-        }
-
-        unsigned int type;
-        int n5, n3;
-        if (is_closing) {
-            // The pair seen from inside the loop: j.i, with j - 1 on its 5' side
-            type = ViennaUtils::reverse_pair_type(sequence[i], sequence[j], vp.md);
-            n5 = ViennaUtils::fast_nucleotide_encode(sequence[j - 1]);
-            n3 = ViennaUtils::fast_nucleotide_encode(sequence[i + 1]);
-        } else {
-            type = ViennaUtils::get_pair_type(sequence[i], sequence[j], vp.md);
-            n5 = ViennaUtils::fast_nucleotide_encode(sequence[i - 1]);
-            n3 = ViennaUtils::fast_nucleotide_encode(sequence[j + 1]);
-        }
-
+        if (is_closing) std::swap(i, j);
+        unsigned int type = ViennaUtils::get_pair_type(sequence[i], sequence[j], vp.md);
+        int n5 = ViennaUtils::fast_nucleotide_encode(sequence[i - 1]);
+        int n3 = ViennaUtils::fast_nucleotide_encode(sequence[j + 1]);
         // ViennaRNA zeroes p->mismatchM under dangle model 0,
         // vp.multiloop_mismatch() returns the correct baseline for all dangle models
-        return mod_energy - vp.multiloop_mismatch(type, n5, n3);
-    }
-
-    [[nodiscard]] static int danlge5_mod_energy_lookup(
-        std::size_t i, std::size_t j, const std::vector<std::string_view>& mod_sequence,
-        const all_mod_params& mp, double temperature = 37.0, bool is_closing = false) {
-        if (mod_sequence.empty()) {
-            return NULL_ENERGY;
-        }
-        std::string dangle5_key = get_dangle5_key(i, j, mod_sequence, is_closing);
-        std::vector<std::string_view> unique_mod_bases = unique_mod_bases_in_string(dangle5_key);
-        int mod_energy =
-            get_mod_energy(dangle5_key, unique_mod_bases, mp, ModLookup::Dangle5, temperature);
-
-        return mod_energy;
-    }
-
-    [[nodiscard]] static int get_dangle5_energy(std::size_t i, std::size_t j,
-                                                const ProcessedRNAEntry& pRNA,
-                                                const vrna_md_param& vp, const all_mod_params& mp,
-                                                bool is_closing = false) {
-        const std::vector<std::string_view>& mod_sequence = pRNA.get_modified_sequence();
-        const std::string& sequence = pRNA.get_sequence();
-        double temperature = vp.md.temperature;
-
-        int energy = danlge5_mod_energy_lookup(i, j, mod_sequence, mp, temperature, is_closing);
-        if (energy != NULL_ENERGY) {
-            return energy;
-        } else {
-            // Fallback to unmodified energy
-            unsigned int pair_type;
-            int n5d;
-            if (is_closing) {
-                n5d = ViennaUtils::fast_nucleotide_encode(sequence[j - 1]);
-                pair_type = ViennaUtils::get_pair_type(sequence[j], sequence[i], vp.md);
-            } else {
-                n5d = ViennaUtils::fast_nucleotide_encode(sequence[i - 1]);
-                pair_type = ViennaUtils::get_pair_type(sequence[i], sequence[j], vp.md);
-            }
-
-            int n5d_unmod_energy = vp.p->dangle5[pair_type][n5d];
-            return n5d_unmod_energy;
-        }
-    }
-
-    [[nodiscard]] static int get_dangle5_energy(LoopNode& node, const ProcessedRNAEntry& pRNA,
-                                                const vrna_md_param& vp, const all_mod_params& mp,
-                                                bool is_closing = false) {
-        return get_dangle5_energy(node.begin, node.end, pRNA, vp, mp, is_closing);
-    }
-
-    [[nodiscard]] static int get_dangle5_energy(PKBasePair& pk_pair, const ProcessedRNAEntry& pRNA,
-                                                const vrna_md_param& vp, const all_mod_params& mp,
-                                                bool is_closing = false) {
-        return get_dangle5_energy(pk_pair.i, pk_pair.j, pRNA, vp, mp, is_closing);
-    }
-
-    [[nodiscard]] static int danlge3_mod_energy_lookup(
-        std::size_t i, std::size_t j, const std::vector<std::string_view>& mod_sequence,
-        const all_mod_params& mp, double temperature = 37.0, bool is_closing = false) {
-        if (mod_sequence.empty()) {
-            return NULL_ENERGY;
-        }
-        std::string dangle3_key = get_dangle3_key(i, j, mod_sequence, is_closing);
-        std::vector<std::string_view> unique_mod_bases = unique_mod_bases_in_string(dangle3_key);
-        int mod_energy =
-            get_mod_energy(dangle3_key, unique_mod_bases, mp, ModLookup::Dangle3, temperature);
-        return mod_energy;
-    }
-
-    [[nodiscard]] static int get_dangle3_energy(std::size_t i, std::size_t j,
-                                                const ProcessedRNAEntry& pRNA,
-                                                const vrna_md_param& vp, const all_mod_params& mp,
-                                                bool is_closing = false) {
-        const std::vector<std::string_view>& mod_sequence = pRNA.get_modified_sequence();
-        const std::string& sequence = pRNA.get_sequence();
-        double temperature = vp.md.temperature;
-
-        int energy = danlge3_mod_energy_lookup(i, j, mod_sequence, mp, temperature, is_closing);
-        if (energy != NULL_ENERGY) {
-            return energy;
-        } else {
-            // Fallback to unmodified energy
-            unsigned int pair_type;
-            int n3d;
-            if (is_closing) {
-                n3d = ViennaUtils::fast_nucleotide_encode(sequence[i + 1]);
-                pair_type = ViennaUtils::get_pair_type(sequence[j], sequence[i], vp.md);
-            } else {
-                n3d = ViennaUtils::fast_nucleotide_encode(sequence[j + 1]);
-                pair_type = ViennaUtils::get_pair_type(sequence[i], sequence[j], vp.md);
-            }
-
-            int n3d_unmod_energy = vp.p->dangle3[pair_type][n3d];
-            return n3d_unmod_energy;
-        }
-    }
-
-    [[nodiscard]] static int get_dangle3_energy(LoopNode& node, const ProcessedRNAEntry& pRNA,
-                                                const vrna_md_param& vp, const all_mod_params& mp,
-                                                bool is_closing = false) {
-        return get_dangle3_energy(node.begin, node.end, pRNA, vp, mp, is_closing);
-    }
-
-    [[nodiscard]] static int get_dangle3_energy(PKBasePair& pk_pair, const ProcessedRNAEntry& pRNA,
-                                                const vrna_md_param& vp, const all_mod_params& mp,
-                                                bool is_closing = false) {
-        return get_dangle3_energy(pk_pair.i, pk_pair.j, pRNA, vp, mp, is_closing);
-    }
-
-    [[nodiscard]] static int get_terminalAU_mod_energy(
-        std::size_t i, std::size_t j, const std::vector<std::string_view>& mod_sequence,
-        const all_mod_params& mp, double temperature = 37.0, bool is_closing = false) {
-        if (mod_sequence.empty()) {
-            return NULL_ENERGY;
-        }
-        std::string terminal_key = get_terminal_key(i, j, mod_sequence, is_closing);
-        std::vector<std::string_view> unique_mod_bases = unique_mod_bases_in_string(terminal_key);
-        int mod_energy =
-            get_mod_energy(terminal_key, unique_mod_bases, mp, ModLookup::TerminalAU, temperature);
-        return mod_energy;
-    }
-
-    // Key orientation is intentionally flipped
-    // https://github.com/ViennaRNA/ViennaRNA/blob/2d5a5c364a801da075c42d51bfe2a4e02d1317ad/src/ViennaRNA/constraints/sc_cb_mod_parser.c#L385-L389
-    [[nodiscard]] static std::string get_mismatch_key(
-        std::size_t i, std::size_t j, const std::vector<std::string_view>& mod_sequence,
-        bool is_closing) {
-        if (is_closing) {
-            return ModBaseUtils::join_string_views({i, i + 1, j, j - 1}, mod_sequence);
-        } else {
-            return ModBaseUtils::join_string_views({j, j + 1, i, i - 1}, mod_sequence);
-        }
-    }
-
-    [[nodiscard]] static std::string get_dangle3_key(
-        std::size_t i, std::size_t j, const std::vector<std::string_view>& mod_sequence,
-        bool is_closing) {
-        if (is_closing) {
-            return ModBaseUtils::join_string_views({i, j, i + 1}, mod_sequence);
-        } else {
-            return ModBaseUtils::join_string_views({j, i, j + 1}, mod_sequence);
-        }
-    }
-
-    [[nodiscard]] static std::string get_dangle5_key(
-        std::size_t i, std::size_t j, const std::vector<std::string_view>& mod_sequence,
-        bool is_closing) {
-        if (is_closing) {
-            return ModBaseUtils::join_string_views({i, j, j - 1}, mod_sequence);
-        } else {
-            return ModBaseUtils::join_string_views({j, i, i - 1}, mod_sequence);
-        }
-    }
-
-    [[nodiscard]] static std::string get_terminal_key(
-        std::size_t i, std::size_t j, const std::vector<std::string_view>& mod_sequence,
-        bool is_closing) {
-        if (is_closing) {
-            return ModBaseUtils::join_string_views({j, i}, mod_sequence);
-        } else {
-            return ModBaseUtils::join_string_views({i, j}, mod_sequence);
-        }
-    }
-
-    [[nodiscard]] static ModDiffs get_mod_diffs(
-        const LoopNode& node, int n5d, int n3d, unsigned int type,
-        const std::vector<std::string_view>& unique_mod_bases,
-        const std::vector<std::string_view>& mod_sequence, const vrna_md_param& vp,
-        const all_mod_params& mp, bool is_external, bool is_closing) {
-        if (is_external && is_closing) {
-            THROW_ERROR("An external loop cannot be a closing pair, check loop tree construction");
-        }
-        double temperature = vp.md.temperature;
-        viennarna::vrna_param_t* P = vp.p;
-        int mismatch = 0;
-        int dangle5 = 0;
-        int dangle3 = 0;
-        int terminal = 0;
-        std::string mismatch_key, dangle5_key, dangle3_key, terminal_key;
-        // Unmodified energies for exterior stem (mismatch, dangle5, dangle3, terminalAU)
-        if (n5d >= 0 && n3d >= 0) {
-            mismatch = is_external ? P->mismatchExt[type][n5d][n3d] : P->mismatchM[type][n5d][n3d];
-            mismatch_key = get_mismatch_key(node.begin, node.end, mod_sequence, is_closing);
-        }
-
-        if (n5d >= 0) {
-            dangle5 = P->dangle5[type][n5d];
-            dangle5_key = get_dangle5_key(node.begin, node.end, mod_sequence, is_closing);
-        }
-
-        if (n3d >= 0) {
-            dangle3 = P->dangle3[type][n3d];
-            dangle3_key = get_dangle3_key(node.begin, node.end, mod_sequence, is_closing);
-        }
-
-        terminal = type > 2 ? P->TerminalAU : 0;
-        terminal_key = get_terminal_key(node.begin, node.end, mod_sequence, is_closing);
-
-        // Get modified energies
-        int modMismatch = ModBaseUtils::get_mod_energy(mismatch_key, unique_mod_bases, mp,
-                                                       ModLookup::Mismatch, temperature);
-        int modDangle5 = ModBaseUtils::get_mod_energy(dangle5_key, unique_mod_bases, mp,
-                                                      ModLookup::Dangle5, temperature);
-        int modDangle3 = ModBaseUtils::get_mod_energy(dangle3_key, unique_mod_bases, mp,
-                                                      ModLookup::Dangle3, temperature);
-        int modTerminalAU = ModBaseUtils::get_mod_energy(terminal_key, unique_mod_bases, mp,
-                                                         ModLookup::TerminalAU, temperature);
-
-        modMismatch = modMismatch != NULL_ENERGY ? modMismatch : mismatch;
-        modDangle5 = modDangle5 != NULL_ENERGY ? modDangle5 : dangle5;
-        modDangle3 = modDangle3 != NULL_ENERGY ? modDangle3 : dangle3;
-        modTerminalAU = modTerminalAU != NULL_ENERGY ? modTerminalAU : terminal;
-
-        // Calculate differences
-        if (vp.md.dangles == 0) {
-            return ModDiffs(modTerminalAU - terminal, 0, 0, 0);
-        }
-
-        int diff5 = modDangle5 - dangle5;
-        int diff3 = modDangle3 - dangle3;
-        int diffMismatch = (n5d >= 0 && n3d >= 0) ? modMismatch - mismatch
-                           : (n5d >= 0)           ? diff5
-                                                  : diff3;
-        int diffTerminal = modTerminalAU - terminal;
-
-        return ModDiffs(diffTerminal, diffMismatch, diff5, diff3);
-    }
-    static void modify_dangle_set(DangleSet& dangle_set, ModDiffs diffs) {
-        dangle_set.both_dangle += diffs.mismatch;
-        dangle_set.left_dangle += diffs.n5d;
-        dangle_set.right_dangle += diffs.n3d;
-        dangle_set += diffs.terminalAU;  // adds terminalAU diff to all configurations
+        int mismatch = vp.multiloop_mismatch(type, n5, n3);
+        return get_mod_energy(i, j, ModLookup::Mismatch, mismatch, mod_sequence, mp,
+                              vp.md.temperature) -
+               mismatch;
     }
 };
 }  // namespace knotergy

@@ -1,5 +1,7 @@
 #include "test_utils.hpp"
 
+#include <energy/modified_bases/ModStack.hpp>
+
 namespace {
 
 const int round = 0;
@@ -241,6 +243,46 @@ TEST(mod_nonpk, internal_loop_helix_end) {
     EXPECT_NEAR(d1, -13.10, 0.000005);
     EXPECT_NEAR(d2, -13.10, 0.000005);
     EXPECT_NEAR(d3, -13.10, 0.000005);
+}
+
+// Inosine in the enclosed pair: helix-end correction of the second pair (-0.08 instead of 0)
+TEST(mod_nonpk, internal_loop_enclosed_helix_end) {
+    std::string sequence = "GGGCAAICGCAAAAGCGCAAGCCC";
+    std::string structure = "((((..((((....))))..))))";
+    auto [d0, d1, d2, d3] = pipeline(sequence, structure);
+
+    EXPECT_NEAR(d0, -12.47, 0.000005);
+    EXPECT_NEAR(d1, -12.47, 0.000005);
+    EXPECT_NEAR(d2, -12.47, 0.000005);
+    EXPECT_NEAR(d3, -12.47, 0.000005);
+}
+
+// The pairs around a bulge of one nucleotide stack: 6U on CG is -1.79 instead of -2.20
+TEST(mod_nonpk, bulge_of_one_stacking) {
+    std::string sequence = "G6ACGAAAACGUC";
+    std::string structure = "((.((....))))";
+    auto [d0, d1, d2, d3] = pipeline(sequence, structure);
+
+    EXPECT_NEAR(d0, 2.39, 0.000005);
+    EXPECT_NEAR(d1, 2.39, 0.000005);
+    EXPECT_NEAR(d2, 2.39, 0.000005);
+    EXPECT_NEAR(d3, 2.39, 0.000005);
+}
+
+// The values in the JSON files are truncated like in ViennaRNA, and follow the temperature if there
+// is an enthalpy. Dihydrouridine, CDGA: -2.03 kcal/mol with an enthalpy of -9.8.
+TEST(mod_nonpk, stack_truncation_and_temperature) {
+    const knotergy::all_mod_params mp(
+        knotergy::ModParams::load_modified_energy_parameters(mod_folder));
+    const auto stack = [&](double temperature) {
+        const knotergy::vrna_md_param vp =
+            knotergy::ViennaParams::load_energy_parameters(turner_file, 2, temperature);
+        return knotergy::ModStack::find_mod_stack_energy(0, 3, 1, 2, "CUAG", {"C", "D", "A", "G"},
+                                                         vp, mp);
+    };
+
+    EXPECT_EQ(stack(37.0), -202);
+    EXPECT_EQ(stack(25.0), -232);
 }
 
 // A 1x1 internal loop gets no helix-end correction (only the stacking correction applies)

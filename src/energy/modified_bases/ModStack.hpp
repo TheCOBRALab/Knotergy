@@ -23,29 +23,18 @@ class ModStack {
                                      const std::string& sequence,
                                      const std::vector<std::string_view>& mod_sequence,
                                      const vrna_md_param& vp, const all_mod_params& mp) {
-        // Get unmodified energy first to use as fallback if no modified nucleotides are found
-        int unmod_energy = ViennaFunctions::stack_energy(i, j, ci, cj, sequence, vp);
-        double temperature = vp.md.temperature;
-
-        // Find all modified bases at the inner edge of the stack (i, j, i+1, j-1)
-        std::vector<std::string_view> unique_mod_bases =
-            ModBaseUtils::unique_modified_bases_at_indices({i, j, ci, cj}, mod_sequence);
-        if (unique_mod_bases.empty()) return unmod_energy;
-
-        // Used to look up stacking energies in modified base parameters
-        std::string l_key = ModBaseUtils::join_string_views({i, ci, j, cj}, mod_sequence);
-        int e = ModBaseUtils::get_mod_energy(l_key, unique_mod_bases, mp, ModLookup::Stacking,
-                                             temperature);
-
-        // Due to the symmetrical nature of stacks, if the key was not found, we check the reverse
-        // order (cj, j, ci, i) for modified bases
-        if (e == NULL_ENERGY) {
-            std::string r_key = ModBaseUtils::join_string_views({cj, j, ci, i}, mod_sequence);
-            e = ModBaseUtils::get_mod_energy(r_key, unique_mod_bases, mp, ModLookup::Stacking,
-                                             temperature);
-        }
+        // The JSON files do not include the salt correction
         int salt_stack_correction = vp.p->SaltStack;
-        return e != NULL_ENERGY ? e + salt_stack_correction : unmod_energy;
+        int energy =
+            ViennaFunctions::stack_energy(i, j, ci, cj, sequence, vp) - salt_stack_correction;
+
+        // Due to the symmetrical nature of stacks, the key can also be in the reverse order
+        // (cj, j, ci, i). If the files have both, (i, ci, j, cj) is used.
+        energy = ModBaseUtils::get_mod_energy({cj, j, ci, i}, ModLookup::Stacking, energy,
+                                              mod_sequence, mp, vp.md.temperature);
+        energy = ModBaseUtils::get_mod_energy({i, ci, j, cj}, ModLookup::Stacking, energy,
+                                              mod_sequence, mp, vp.md.temperature);
+        return energy + salt_stack_correction;
     }
 
     /**

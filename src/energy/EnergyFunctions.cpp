@@ -37,12 +37,9 @@ int EnergyFunctions::d5(const std::size_t i, const std::size_t j, const std::str
     }
 
     if (!mp_.empty()) {
-        // The JSON files only have the dangles that involve a modified base.
-        const int energy = ModBaseUtils::danlge5_mod_energy_lookup(i, j, mod_sequence, mp_,
-                                                                   vp_.md.temperature, is_closing);
-        return energy != NULL_ENERGY
-                   ? energy
-                   : ViennaFunctions::dangle5_energy(i, j, sequence, vp_, is_closing);
+        const int energy = ViennaFunctions::dangle5_energy(i, j, sequence, vp_, is_closing);
+        return ModBaseUtils::get_mod_energy(i, j, ModLookup::Dangle5, energy, mod_sequence, mp_,
+                                            vp_.md.temperature, is_closing);
     }
 
     if (em_ == PKFreeEnergyModel::ViennaRNA2) {
@@ -60,12 +57,9 @@ int EnergyFunctions::d3(const std::size_t i, const std::size_t j, const std::str
     }
 
     if (!mp_.empty()) {
-        // The JSON files only have the dangles that involve a modified base.
-        const int energy = ModBaseUtils::danlge3_mod_energy_lookup(i, j, mod_sequence, mp_,
-                                                                   vp_.md.temperature, is_closing);
-        return energy != NULL_ENERGY
-                   ? energy
-                   : ViennaFunctions::dangle3_energy(i, j, sequence, vp_, is_closing);
+        const int energy = ViennaFunctions::dangle3_energy(i, j, sequence, vp_, is_closing);
+        return ModBaseUtils::get_mod_energy(i, j, ModLookup::Dangle3, energy, mod_sequence, mp_,
+                                            vp_.md.temperature, is_closing);
     }
 
     if (em_ == PKFreeEnergyModel::ViennaRNA2) {
@@ -84,12 +78,10 @@ int EnergyFunctions::mismatch(const std::size_t i, const std::size_t j, const st
     }
 
     if (!mp_.empty()) {
-        // The JSON files only have the mismatches that involve a modified base.
-        const int energy = ModBaseUtils::get_mismatch_mod_energy(i, j, mod_sequence, mp_,
-                                                                 vp_.md.temperature, is_closing);
-        return energy != NULL_ENERGY
-                   ? energy
-                   : ViennaFunctions::mismatch_energy(i, j, sequence, vp_, is_external, is_closing);
+        const int energy =
+            ViennaFunctions::mismatch_energy(i, j, sequence, vp_, is_external, is_closing);
+        return ModBaseUtils::get_mod_energy(i, j, ModLookup::Mismatch, energy, mod_sequence, mp_,
+                                            vp_.md.temperature, is_closing);
     }
 
     if (em_ == PKFreeEnergyModel::ViennaRNA2) {
@@ -109,11 +101,9 @@ int EnergyFunctions::terminal(const std::size_t i, const std::size_t j, const st
     }
 
     if (!mp_.empty()) {
-        // The JSON files only have the pairs that involve a modified base.
-        const int energy = ModBaseUtils::get_terminalAU_mod_energy(i, j, mod_sequence, mp_,
-                                                                   vp_.md.temperature, is_closing);
-        return energy != NULL_ENERGY ? energy
-                                     : ViennaFunctions::terminal_energy(i, j, sequence, vp_);
+        const int energy = ViennaFunctions::terminal_energy(i, j, sequence, vp_);
+        return ModBaseUtils::get_mod_energy(i, j, ModLookup::TerminalAU, energy, mod_sequence, mp_,
+                                            vp_.md.temperature, is_closing);
     }
 
     if (em_ == PKFreeEnergyModel::ViennaRNA2) {

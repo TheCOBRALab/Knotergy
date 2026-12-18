@@ -14,41 +14,16 @@ class ModHairpin {
                                        const std::vector<std::string_view>& mod_sequence,
                                        const vrna_md_param& vp, const all_mod_params& mp,
                                        bool& is_inf) {
-        // Get the unmodified hairpin energy
-        int unmod_energy = ViennaFunctions::hairpin_energy(i, j, sequence, is_inf, vp);
+        int energy = ViennaFunctions::hairpin_energy(i, j, sequence, is_inf, vp);
 
         // If the hairpin energy is infinite, return it directly
         if (is_inf) {
-            return unmod_energy;
+            return energy;
         }
 
-        // No modified base in the closing pair or its terminal mismatch
-        if (ModBaseUtils::unique_modified_bases_at_inner_edge(i, j, mod_sequence).empty()) {
-            return unmod_energy;
-        }
-
-        int e = unmod_energy;
-
-        // Helix end of the closing pair
-        std::vector<std::string_view> unique_mod_bases =
-            ModBaseUtils::unique_modified_bases_at_indices({i, j}, mod_sequence);
-        if (!unique_mod_bases.empty()) {
-            unsigned int type = ViennaUtils::get_pair_type(sequence[i], sequence[j], vp.md);
-            int unmod_AU_penalty =
-                type > 2 ? vp.p->TerminalAU : 0;  // Only apply AU penalty for non-GC pairs
-
-            double temperature = vp.md.temperature;
-            std::string key = ModBaseUtils::join_string_views({i, j}, mod_sequence);
-            int modAU = ModBaseUtils::get_mod_energy(key, unique_mod_bases, mp,
-                                                     ModLookup::TerminalAU, temperature);
-            modAU = modAU != NULL_ENERGY ? modAU : unmod_AU_penalty;
-            e += modAU - unmod_AU_penalty;
-        }
-
-        // Terminal mismatch inside the closing pair
-        e += ModBaseUtils::loop_mismatch_diff(i, j, sequence, mod_sequence, vp, mp, true);
-
-        return e;
+        energy += ModBaseUtils::loop_terminal_diff(i, j, sequence, mod_sequence, vp, mp);
+        energy += ModBaseUtils::loop_mismatch_diff(i, j, sequence, mod_sequence, vp, mp, true);
+        return energy;
     }
 
     static int find_mod_hairpin_energy(const LoopNode& node, const ProcessedRNAEntry& pRNA,

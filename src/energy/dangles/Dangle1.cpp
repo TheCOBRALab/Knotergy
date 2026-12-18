@@ -13,15 +13,12 @@
 #include "Dangle1.hpp"
 
 #include "energy/dangles/DangleUtils.hpp"
+#include "energy/modified_bases/ModBaseUtils.hpp"
 #include "energy/vienna/ViennaUtils.hpp"
 
-#include <ViennaRNA/eval/exterior.hpp>
-#include <ViennaRNA/eval/multibranch.hpp>
 #include <ViennaRNA/params/basic.hpp>
 
 #include <algorithm>
-
-namespace viennarna = thermorna::viennarna;
 
 namespace knotergy {
 namespace {
@@ -75,8 +72,10 @@ int Dangle1::get_external_dangle_1(const std::vector<LoopNode*>& children,
 }
 
 int Dangle1::get_external_dangle_1(const std::vector<LoopNode*>& children,
-                                   const ProcessedRNAEntry& pRNA, const vrna_md_param& vp) {
-    std::vector<DangleSet> dangle_energies = populate_children_dangle_energies(children, pRNA, vp);
+                                   const ProcessedRNAEntry& pRNA, const vrna_md_param& vp,
+                                   const all_mod_params& mp) {
+    std::vector<DangleSet> dangle_energies =
+        populate_children_dangle_energies(children, pRNA, vp, mp);
     return get_external_dangle_1(children, dangle_energies);
 }
 
@@ -106,17 +105,17 @@ int Dangle1::get_multibranch_dangle_1(const LoopNode& node,
 }
 
 int Dangle1::get_multibranch_dangle_1(const LoopNode& node, const ProcessedRNAEntry& pRNA,
-                                      const vrna_md_param& vp) {
+                                      const vrna_md_param& vp, const all_mod_params& mp) {
     const bool is_external = false;
     std::vector<DangleSet> dangle_energies =
-        populate_children_dangle_energies(node.children, pRNA, vp, is_external);
-    DangleSet closing = get_ml_closing_dangle_energy(node, pRNA, vp);
+        populate_children_dangle_energies(node.children, pRNA, vp, mp, is_external);
+    DangleSet closing = get_ml_closing_dangle_energy(node, pRNA, vp, mp);
 
     return get_multibranch_dangle_1(node, dangle_energies, closing);
 }
 
 DangleSet Dangle1::get_ml_closing_dangle_energy(const LoopNode& node, const ProcessedRNAEntry& pRNA,
-                                                const vrna_md_param& vp) {
+                                                const vrna_md_param& vp, const all_mod_params& mp) {
     const std::string& sequence = pRNA.get_sequence();
     std::size_t pi = node.begin;
     std::size_t pj = node.end;
@@ -124,19 +123,27 @@ DangleSet Dangle1::get_ml_closing_dangle_energy(const LoopNode& node, const Proc
     auto [n3d, n5d] = ViennaUtils::encode_inner_dangles(pi, pj, pRNA, vp.md);
     unsigned int pair_type = ViennaUtils::reverse_pair_type(sequence[pi], sequence[pj], vp.md);
 
+    const bool is_external = false;
+    const bool is_closing = true;
+    auto stem = [&](int n5, int n3) {
+        return ModBaseUtils::get_stem_energy(pi, pj, pair_type, n5, n3,
+                                             pRNA.get_modified_sequence(), vp, mp, is_external,
+                                             is_closing);
+    };
     // closing pair dangles
     DangleSet ml_dangle{
-        viennarna::vrna_E_multibranch_stem(pair_type, -1, -1, vp.p),   // No dangle
-        viennarna::vrna_E_multibranch_stem(pair_type, -1, n3d, vp.p),  // Left dangle
-        viennarna::vrna_E_multibranch_stem(pair_type, n5d, -1, vp.p),  // Right dangle
-        viennarna::vrna_E_multibranch_stem(pair_type, n5d, n3d, vp.p)  // Both dangles
+        stem(-1, -1),   // No dangle
+        stem(-1, n3d),  // Left dangle
+        stem(n5d, -1),  // Right dangle
+        stem(n5d, n3d)  // Both dangles
     };
 
     return ml_dangle;
 }
 
 DangleSet Dangle1::get_child_dangle_energy(const LoopNode& node, const ProcessedRNAEntry& pRNA,
-                                           const vrna_md_param& vp, bool is_external) {
+                                           const vrna_md_param& vp, const all_mod_params& mp,
+                                           bool is_external) {
     const std::string& sequence = pRNA.get_sequence();
     std::size_t ci = node.begin;
     std::size_t cj = node.end;
@@ -144,14 +151,16 @@ DangleSet Dangle1::get_child_dangle_energy(const LoopNode& node, const Processed
     auto [n5d, n3d] = ViennaUtils::encode_outer_dangles(ci, cj, pRNA, vp.md);
     unsigned int pair_type = ViennaUtils::get_pair_type(sequence[ci], sequence[cj], vp.md);
 
-    auto vrna_E_stem =
-        is_external ? viennarna::vrna_E_exterior_stem : viennarna::vrna_E_multibranch_stem;
+    auto stem = [&](int n5, int n3) {
+        return ModBaseUtils::get_stem_energy(ci, cj, pair_type, n5, n3,
+                                             pRNA.get_modified_sequence(), vp, mp, is_external);
+    };
     // child stem dangles
     DangleSet ml_dangle{
-        vrna_E_stem(pair_type, -1, -1, vp.p),   // No dangle
-        vrna_E_stem(pair_type, n5d, -1, vp.p),  // Left dangle
-        vrna_E_stem(pair_type, -1, n3d, vp.p),  // Right dangle
-        vrna_E_stem(pair_type, n5d, n3d, vp.p)  // Both dangles
+        stem(-1, -1),   // No dangle
+        stem(n5d, -1),  // Left dangle
+        stem(-1, n3d),  // Right dangle
+        stem(n5d, n3d)  // Both dangles
     };
 
     return ml_dangle;
@@ -160,7 +169,7 @@ DangleSet Dangle1::get_child_dangle_energy(const LoopNode& node, const Processed
 // Precompute dangle energies for all children in the loop
 std::vector<DangleSet> Dangle1::populate_children_dangle_energies(
     const std::vector<LoopNode*>& children, const ProcessedRNAEntry& pRNA, const vrna_md_param& vp,
-    bool is_external) {
+    const all_mod_params& mp, bool is_external) {
     std::vector<DangleSet> dangle_energies;
     dangle_energies.reserve(children.size());
     for (const LoopNode* child : children) {
@@ -170,7 +179,7 @@ std::vector<DangleSet> Dangle1::populate_children_dangle_energies(
             dangle_energies.push_back(DangleSet{b, INF, INF, INF});
             continue;
         }
-        dangle_energies.push_back(get_child_dangle_energy(*child, pRNA, vp, is_external));
+        dangle_energies.push_back(get_child_dangle_energy(*child, pRNA, vp, mp, is_external));
     }
 
     return dangle_energies;

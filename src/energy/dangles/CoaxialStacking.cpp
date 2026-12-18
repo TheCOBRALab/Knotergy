@@ -72,13 +72,12 @@ std::vector<MultiloopStem> CoaxialStacking::populate_multiloop_stems(const LoopN
         unsigned int pair_type =
             ViennaUtils::get_pair_type(sequence[child->begin], sequence[child->end], vp.md);
 
-        int dangle5 = n5d_outer >= 0 ? vp.p->dangle5[pair_type][n5d_outer] : 0;
-        int dangle3 = n3d_outer >= 0 ? vp.p->dangle3[pair_type][n3d_outer] : 0;
-
-        if (pRNA.has_modified_bases() && n5d_outer >= 0) {
+        int dangle5 = 0;
+        int dangle3 = 0;
+        if (n5d_outer >= 0) {
             dangle5 = ModBaseUtils::get_dangle5_energy(child->begin, child->end, pRNA, vp, mp);
         }
-        if (pRNA.has_modified_bases() && n3d_outer >= 0) {
+        if (n3d_outer >= 0) {
             dangle3 = ModBaseUtils::get_dangle3_energy(child->begin, child->end, pRNA, vp, mp);
         }
 
@@ -93,8 +92,17 @@ std::vector<MultiloopStem> CoaxialStacking::populate_multiloop_stems(const LoopN
     unsigned int r_pair_type =
         ViennaUtils::reverse_pair_type(sequence[node.begin], sequence[node.end], vp.md);
 
-    int dangle5_closing = n5d_inner >= 0 ? vp.p->dangle5[r_pair_type][n5d_inner] : 0;
-    int dangle3_closing = n3d_inner >= 0 ? vp.p->dangle3[r_pair_type][n3d_inner] : 0;
+    const bool is_closing = true;
+    int dangle5_closing = 0;
+    int dangle3_closing = 0;
+    if (n5d_inner >= 0) {
+        dangle5_closing =
+            ModBaseUtils::get_dangle5_energy(node.begin, node.end, pRNA, vp, mp, is_closing);
+    }
+    if (n3d_inner >= 0) {
+        dangle3_closing =
+            ModBaseUtils::get_dangle3_energy(node.begin, node.end, pRNA, vp, mp, is_closing);
+    }
 
     stems.push_back(MultiloopStem{node.end, node.begin, node.begin, r_pair_type, dangle5_closing,
                                   dangle3_closing});
@@ -261,7 +269,7 @@ int CoaxialStacking::get_multibranch_dangle_3([[maybe_unused]] const LoopNode& n
 
 int CoaxialStacking::get_multibranch_dangle_3(const LoopNode& node, const ProcessedRNAEntry& pRNA,
                                               const vrna_md_param& vp, const all_mod_params& mp) {
-    std::vector<MultiloopStem> stems = populate_multiloop_stems(node, pRNA, vp);
+    std::vector<MultiloopStem> stems = populate_multiloop_stems(node, pRNA, vp, mp);
     return get_multibranch_dangle_3(node, stems, pRNA, vp, mp);
 };
 

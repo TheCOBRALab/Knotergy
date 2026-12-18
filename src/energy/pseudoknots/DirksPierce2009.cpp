@@ -71,8 +71,10 @@ DangleSet DirksPierce2009::get_pk_dangle_set(const LoopNode& node,
     PKBasePair* first_base_pair = pk_base_pair_table[node.begin];
     PKBasePair* last_base_pair = pk_base_pair_table[node.end];
 
-    int n5d_energy = ModBaseUtils::get_dangle5_energy(*first_base_pair, processed_rna, vp, mp);
-    int n3d_energy = ModBaseUtils::get_dangle3_energy(*last_base_pair, processed_rna, vp, mp);
+    int n5d_energy = ModBaseUtils::get_dangle5_energy(first_base_pair->i, first_base_pair->j,
+                                                      processed_rna, vp, mp);
+    int n3d_energy = ModBaseUtils::get_dangle3_energy(last_base_pair->i, last_base_pair->j,
+                                                      processed_rna, vp, mp);
     int both_dangle_energy = n5d_energy + n3d_energy;
 
     return DangleSet(b, n5d_energy + b, n3d_energy + b, both_dangle_energy + b);
