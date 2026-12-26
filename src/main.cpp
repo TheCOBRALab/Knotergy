@@ -31,7 +31,7 @@ EnergyResult evaluate_entry(const knotergy::RNAEntry& rna, const knotergy::CLIAr
         knotergy::RNAProcessor::process_rna(rna, params.mp_, args.convert);
     knotergy::LoopFactory factory(processed_rna);
     knotergy::ComputeEnergy calculator(factory.get_root_node(), processed_rna, params,
-                                       args.pk_dangles, args.efn2_correction, args.verbosity);
+                                       args.pk_dangles, args.verbosity);
     return {calculator.getEnergy(), calculator.getInfiniteEnergyFlag(), {}};
 }
 
@@ -68,7 +68,7 @@ int run_knotergy(const knotergy::CLIArgs& args) {
     const knotergy::AllParams params = knotergy::ParamLoader::load_all_params(args);
 
     // The header of knotergy which includes the breakdown of the parameters and settings
-    knotergy::OutputManager::print_parameter_report(params, args.efn2_correction);
+    knotergy::OutputManager::print_parameter_report(params);
 
     // ------------------------- Reading Inputs From File -----------------------------
     const std::vector<knotergy::RNAEntry> inputs =

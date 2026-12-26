@@ -120,7 +120,6 @@ void print_help() {
         // << "-PKM, --PseudoknotModel <model>         Specify the pseudoknot model to be used (DP09
         // "
         //    "or SK)\n"
-        //   << "      --efn2-correction                 Apply efn2 single-bulge correction\n"
         ;
 }
 
@@ -257,8 +256,6 @@ ParseStatus CLIArgs::parse(int argc, char** argv, CLIArgs& out) {
             }
 
             out.verbosity = static_cast<VerbosityLevel>(verbosity_value);
-        } else if (arg == "--efn2-correction") {
-            out.efn2_correction = true;
 
         } else if (arg == "--show-input") {
             out.show_input = true;

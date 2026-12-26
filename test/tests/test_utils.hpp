@@ -46,10 +46,8 @@ inline static double get_energy(std::string sequence, std::string structure, int
     knotergy::LoopFactory factory(processed_rna);
 
     // compute energy
-    bool efn2_correction = false;
     const knotergy::AllParams params(vp, mp, pkp);
-    knotergy::ComputeEnergy energy(factory.get_root_node(), processed_rna, params, pk_dangles,
-                                   efn2_correction);
+    knotergy::ComputeEnergy energy(factory.get_root_node(), processed_rna, params, pk_dangles);
 
     return energy.getEnergy();
 }

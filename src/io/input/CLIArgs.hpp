@@ -43,7 +43,6 @@ struct CLIArgs {
 
     // Behaviour.
     VerbosityLevel verbosity = VerbosityLevel::Quiet;
-    bool efn2_correction = false;
     bool show_input = false;
     bool disable_cache = false;
     bool pk_dangles = false;

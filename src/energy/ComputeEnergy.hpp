@@ -28,11 +28,10 @@ class ComputeEnergy {
      * @param processed_rna The processed RNA entry containing sequence and structure information.
      * @param params The energy parameters and which energy model to use.
      * @param pk_dangles Whether to include pseudoknot dangle energy contributions (default: false).
-     * @param efn2_correction Whether to apply the efn2 single-bulge correction (default: false).
      * @param verbose Whether to print detailed energy breakdown (default: false).
      */
     ComputeEnergy(LoopNode& root_node, const ProcessedRNAEntry& processed_rna,
-                  const AllParams& params, bool pk_dangles = false, bool efn2_correction = false,
+                  const AllParams& params, bool pk_dangles = false,
                   VerbosityLevel verbose = VerbosityLevel::Quiet)
         : root_node_{root_node},
           pRNA_{processed_rna},
@@ -40,10 +39,8 @@ class ComputeEnergy {
           functions_{params},
           sequence_{processed_rna.get_sequence()},
           mod_sequence_{processed_rna.get_modified_sequence()},
-          pk_dangles_{pk_dangles},
-          efn2_correction_{efn2_correction} {
-        if ((pk_dangles || efn2_correction) &&
-            params.pk_free_energy_model_ != PKFreeEnergyModel::ViennaRNA2) {
+          pk_dangles_{pk_dangles} {
+        if ((pk_dangles) && params.pk_free_energy_model_ != PKFreeEnergyModel::ViennaRNA2) {
             THROW_ERROR("--pk-dangles and --efn2-correction only work with ViennaRNA parameters.");
         }
         process_tree(root_node_, verbose);

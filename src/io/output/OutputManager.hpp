@@ -31,7 +31,7 @@ class OutputManager {
 
     static void print_version() { std::cout << "Knotergy " << version() << '\n'; }
 
-    static void print_parameter_report(const AllParams& params, bool efn2_correction) {
+    static void print_parameter_report(const AllParams& params) {
         constexpr int W = 18;
         const bool is_vienna = params.pk_free_energy_model_ == PKFreeEnergyModel::ViennaRNA2;
         const pk_param& pk_params = params.pkp_;
@@ -72,10 +72,6 @@ class OutputManager {
         std::cout << std::left << std::setw(W)
                   << "Modified bases:" << std::to_string(modified_bases.size()) + " loaded"
                   << (modified_bases.empty() ? " (use -m to load)" : "") << '\n';
-
-        if (efn2_correction) {
-            std::cout << std::left << std::setw(W) << "efn2 correction" << "Enabled\n";
-        }
 
         if (!modified_bases.empty()) {
             std::cout << "\nModified bases\n";
