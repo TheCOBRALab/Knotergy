@@ -9,7 +9,6 @@ namespace knotergy {
 int CoaxialStacking::compute_initial_ld5_for_d3(const MultiloopStem& stem,
                                                 const ProcessedRNAEntry& pRNA,
                                                 const vrna_md_param& vp, const all_mod_params& mp) {
-    const std::string& sequence = pRNA.get_sequence();
     const std::vector<std::size_t>& pair_table = pRNA.get_pair_table();
 
     if (stem.begin == 0) {
@@ -17,9 +16,6 @@ int CoaxialStacking::compute_initial_ld5_for_d3(const MultiloopStem& stem,
             "Unexpected multiloop stem at position 0."
             "ML with no closing pair does not make sense.");
     }
-
-    const std::size_t dangle_pos = stem.begin - 1;
-    const int encoding = ViennaUtils::fast_nucleotide_encode(sequence[dangle_pos]);
 
     int ld5 = ModBaseUtils::get_dangle5_energy(stem.begin, stem.end, pRNA, vp, mp, false);
 
@@ -37,10 +33,10 @@ int CoaxialStacking::compute_initial_ld5_for_d3(const MultiloopStem& stem,
     const std::size_t closing_3 = pair_table[closing_5];
 
     if (closing_3 != NULL_INDEX) {
-        const unsigned int closing_type = ViennaUtils::get_pair_type(
-            sequence[static_cast<std::size_t>(closing_3)], sequence[closing_5], vp.md);
-
-        const int competing_dangle3 = vp.p->dangle3[closing_type][encoding];
+        const int competing_dangle3 =
+            closing_3 < closing_5
+                ? ModBaseUtils::get_dangle3_energy(closing_3, closing_5, pRNA, vp, mp)
+                : ModBaseUtils::get_dangle3_energy(closing_5, closing_3, pRNA, vp, mp, true);
 
         if (competing_dangle3 < ld5) {
             ld5 = 0;

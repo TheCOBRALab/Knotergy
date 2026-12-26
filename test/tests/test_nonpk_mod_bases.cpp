@@ -180,6 +180,17 @@ TEST(mod_nonpk, multiloop_one_unpaired_between_each_closing_pair) {
     EXPECT_NEAR(d3, -4.03, 0.000005);
 }
 
+TEST(mod_nonpk, multiloop_d3_priming_with_modified_dangle) {
+    std::string sequence = "GGACAGUGUUAGACCUU6CC";
+    std::string structure = "((((...)).((...)).))";
+    auto [d0, d1, d2, d3] = pipeline(sequence, structure);
+
+    EXPECT_NEAR(d0, 12.80, 0.000005);
+    EXPECT_NEAR(d1, 12.00, 0.000005);
+    EXPECT_NEAR(d2, 10.20, 0.000005);
+    EXPECT_NEAR(d3, 9.20, 0.000005);
+}
+
 // Terminal mismatches of hairpin and internal loops, and helix ends of internal loops with
 // unpaired bases on both sides. Expected values from ViennaRNA's development version (test_dev,
 // 2d5a5c3), e.g. echo -e "GGC6AACGCC\n(((....)))" | RNAfold -C --enforceConstraint -m -d2
