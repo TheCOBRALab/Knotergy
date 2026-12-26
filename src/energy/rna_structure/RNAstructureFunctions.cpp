@@ -160,14 +160,14 @@ int RNAstructureFunctions::hairpin_energy(std::size_t i, std::size_t j, const st
     for (std::size_t k = 0; k < loop.size(); ++k) loop[k] = code(i + k);
     // The nucleotides outside the closing pair that efn2 looks at, where the sequence has
     // them: i - 1 and j + 1 for the helix end, i - 1 and i - 2 for the GGG-U closure bonus.
-    const rnastructure::Code beyond_i = i >= 1 ? code(i - 1) : none;
-    const rnastructure::Code beyond_i2 = i >= 2 ? code(i - 2) : none;
-    const rnastructure::Code beyond_j = j + 1 < sequence.size() ? code(j + 1) : none;
+    const rnastructure::Code n5d_outer = i >= 1 ? code(i - 1) : none;
+    const rnastructure::Code n5d_outer2 = i >= 2 ? code(i - 2) : none;
+    const rnastructure::Code n3d_outer = j + 1 < sequence.size() ? code(j + 1) : none;
 
     // A closing pair RNAstructure does not allow or a forbidden table entry (N beside a closing
     // helix of one pair, for example) makes the hairpin infinite.
-    const int energy = RNAstructureUtils::from_rnastructure(
-        rnastructure::hairpin_energy(size, loop.data(), beyond_i, beyond_i2, beyond_j, rsp.data));
+    const int energy = RNAstructureUtils::from_rnastructure(rnastructure::hairpin_energy(
+        size, loop.data(), n5d_outer, n5d_outer2, n3d_outer, rsp.data));
     if (energy == INF) is_inf = true;
     return energy;
 }
@@ -205,14 +205,29 @@ int RNAstructureFunctions::internal_loop_energy(std::size_t i, std::size_t j, st
         for (std::size_t k = bulge + 1; k < sequence.size() && code(k) == bulged; ++k) ++bulge_run;
     }
 
+    // The closing pair and the child pair
+    const rnastructure::Code i_code = code(i);
+    const rnastructure::Code j_code = code(j);
+    const rnastructure::Code ci_code = code(ci);
+    const rnastructure::Code cj_code = code(cj);
+
+    // The dangling nucleotides outside the closing pair
+    // n5d_outer is the nucleotide 5' on the outer side of the closing pair,
+    // n3d_inner is the nucleotide 3' dangle on the inner side of the closing pair, etc.
+    const rnastructure::Code n5d_outer = i >= 1 ? code(i - 1) : none;
+    const rnastructure::Code n3d_inner = code(i + 1);
+    const rnastructure::Code n5d_inner = code(j - 1);
+    const rnastructure::Code n3d_outer = j + 1 < sequence.size() ? code(j + 1) : none;
+
+    // The dangling nucleotides of the child pair
+    const rnastructure::Code c_n5d_outer = code(ci - 1);
+    const rnastructure::Code c_n3d_inner = code(ci + 1);
+    const rnastructure::Code c_n5d_inner = code(cj - 1);
+    const rnastructure::Code c_n3d_outer = code(cj + 1);
+
     return RNAstructureUtils::from_rnastructure(rnastructure::internal_loop_energy(
-        n1, n2, code(i), code(j), code(ci), code(cj),
-        // The nucleotides next to the pairs, inside the loop
-        code(i + 1), code(j - 1), code(ci - 1), code(cj + 1),
-        // Outside the outer pair, where the sequence has them, and inside the inner pair: the
-        // helix ends depend on them.
-        i >= 1 ? code(i - 1) : none, j + 1 < sequence.size() ? code(j + 1) : none, code(ci + 1),
-        code(cj - 1), bulge_run, rsp.data));
+        n1, n2, i_code, j_code, ci_code, cj_code, n3d_inner, n5d_inner, c_n5d_outer, c_n3d_outer,
+        n5d_outer, n3d_outer, c_n3d_inner, c_n5d_inner, bulge_run, rsp.data));
 }
 
 // --------------------------------------------
@@ -255,10 +270,12 @@ int RNAstructureFunctions::mismatch_energy(std::size_t i, std::size_t j,
     // The pair as the loop sees it, as for the dangles: then its 3' and its 5' dangle.
     const std::size_t first = is_closing ? i : j;
     const std::size_t second = is_closing ? j : i;
+    const rnastructure::Code n3d = code(first + 1);
+    const rnastructure::Code n5d = code(second - 1);
     const rnastructure::Table4D table =
         is_external ? rnastructure::Table4D::Tstack : rnastructure::Table4D::Tstkm;
     return RNAstructureUtils::from_rnastructure(
-        d.table4(table, code(first), code(second), code(first + 1), code(second - 1)));
+        d.table4(table, code(first), code(second), n3d, n5d));
 }
 
 // --------------------------------------------
@@ -283,12 +300,19 @@ int RNAstructureFunctions::multibranch_energy(const LoopNode& node, const Proces
     const std::size_t i = node.begin;
     const std::size_t j = node.end;
 
-    // The closing pair, the nucleotides outside it where the sequence has them (its helix end
-    // depends on them), and what is inside it.
+    // ------------------ Closing Pair ------------------
+    // RNAstructure's helix end also takes the nucleotides outside the pair
+    const rnastructure::Code i_code = code(i);
+    const rnastructure::Code j_code = code(j);
+    const rnastructure::Code n5d_outer = i >= 1 ? code(i - 1) : none;
+    const rnastructure::Code n3d_outer = j + 1 < sequence.size() ? code(j + 1) : none;
+
+    // ------------------ Child Stems and Unpaired Bases ------------------
+    const std::vector<rnastructure::LoopElement> loop =
+        loop_elements(node.children, i + 1, j, "multibranch loop", pRNA, rsp);
+
     return RNAstructureUtils::from_rnastructure(rnastructure::multibranch_energy(
-        code(i), code(j), i >= 1 ? code(i - 1) : none, j + 1 < sequence.size() ? code(j + 1) : none,
-        loop_elements(node.children, i + 1, j, "multibranch loop", pRNA, rsp), rsp.data, rule,
-        coaxial));
+        i_code, j_code, n5d_outer, n3d_outer, loop, rsp.data, rule, coaxial));
 }
 
 // --------------------------------------------
@@ -298,9 +322,12 @@ int RNAstructureFunctions::external_energy(const std::vector<LoopNode*>& childre
                                            const ProcessedRNAEntry& pRNA,
                                            const rnastructure_param& rsp,
                                            rnastructure::CoaxialStacking coaxial) {
-    return RNAstructureUtils::from_rnastructure(rnastructure::exterior_energy(
-        loop_elements(children, 0, pRNA.get_sequence().size(), "external loop", pRNA, rsp),
-        rsp.data, coaxial));
+    const std::string& sequence = pRNA.get_sequence();
+    const std::vector<rnastructure::LoopElement> loop =
+        loop_elements(children, 0, sequence.size(), "external loop", pRNA, rsp);
+
+    return RNAstructureUtils::from_rnastructure(
+        rnastructure::exterior_energy(loop, rsp.data, coaxial));
 }
 
 }  // namespace knotergy
