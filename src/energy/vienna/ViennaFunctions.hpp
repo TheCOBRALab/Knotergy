@@ -1,7 +1,5 @@
 #pragma once
 
-#include "energy/dangles/CoaxialStacking.hpp"
-#include "energy/dangles/Dangle1.hpp"
 #include "energy/vienna/ViennaUtils.hpp"
 #include "io/parameters/ViennaParams.hpp"
 #include "loop_tree/LoopNode.hpp"
@@ -61,25 +59,30 @@ class ViennaFunctions {
                                                   const vrna_md_param& vp);
 
     /**
-     * @brief Calculate multibranch loop energy.
+     * @brief Calculate what a multibranch loop costs without its helix ends and stacking.
      *
      * @param node The loop node representing the multibranch loop.
-     * @param sequence The RNA nucleotide sequence.
-     * @return Multibranch loop energy in centicalories.
+     * @param vp The ViennaRNA model parameters.
+     * @return Penalty in centicalories: one for the loop, one per helix (a pseudoknot counts as a
+     * helix) and one per unpaired nucleotide.
      */
-    [[nodiscard]] static int multibranch_energy(const LoopNode& node, const ProcessedRNAEntry& pRNA,
-                                                const vrna_md_param& vp);
+    [[nodiscard]] static int multibranch_penalty(const LoopNode& node, const vrna_md_param& vp);
 
     /**
-     * @brief Calculate external loop energy.
+     * @brief Calculate the second half of a coaxial stack with one nucleotide between the helices.
      *
-     * @param children Vector of child loop nodes in the external loop.
-     * @param sequence The RNA nucleotide sequence.
-     * @return External loop energy in centicalories.
+     * The first half is the mismatch on one of the helices, mismatch_energy(). This is that
+     * mismatch stacking on the other helix. It does not depend on the helix, only on whether the
+     * mismatch could be a pair. ViennaRNA's files do not have it; these are the values of
+     * RNAstructure's coaxstack table.
+     *
+     * @param n5d The nucleotide on the 5' side of the helix with the mismatch.
+     * @param n3d The nucleotide on its 3' side.
+     * @param vp The ViennaRNA model parameters.
+     * @return Energy in centicalories.
      */
-    [[nodiscard]] static int external_energy(const std::vector<LoopNode*>& children,
-                                             const ProcessedRNAEntry& pRNA,
-                                             const vrna_md_param& vp);
+    [[nodiscard]] static int mismatch_on_other_helix_energy(char n5d, char n3d,
+                                                            const vrna_md_param& vp);
 
     /**
      * @brief Calculate the energy of a 5' dangling end on base pair i-j.

@@ -1,10 +1,14 @@
 #include "energy/rna_structure/RNAstructureFunctions.hpp"
 
-#include <RNAstructure/eval/exterior.hpp>
 #include <RNAstructure/eval/hairpin.hpp>
 #include <RNAstructure/eval/internal.hpp>
-#include <RNAstructure/eval/loop_element.hpp>
 #include <RNAstructure/eval/multibranch.hpp>
+#include <RNAstructure/eval/stacking.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdlib>
+#include <numeric>
 
 namespace knotergy {
 
@@ -52,48 +56,6 @@ int dangle_energy(std::size_t i, std::size_t j, std::size_t side, bool is_closin
     const std::size_t dangling = side == kDangle3 ? first + 1 : second - 1;
     return RNAstructureUtils::from_rnastructure(
         d.dangle(code(first), code(second), code(dangling), side));
-}
-
-// The loop that runs from position `next` up to `end` (not included) as ThermoRNA takes it: its
-// unpaired nucleotides and its branches, 5' to 3'. A pseudoknotted child is not a helix
-// RNAstructure has stacking rules for: ThermoRNA gives it no helix end and lets nothing stack
-// on it.
-std::vector<rnastructure::LoopElement> loop_elements(const std::vector<LoopNode*>& children,
-                                                     std::size_t next, std::size_t end,
-                                                     const char* loop_name,
-                                                     const ProcessedRNAEntry& pRNA,
-                                                     const rnastructure_param& rsp) {
-    const std::string& sequence = pRNA.get_sequence();
-    const std::vector<std::string_view>& mod_sequence = pRNA.get_modified_sequence();
-    const auto code = [&](std::size_t k) {
-        return RNAstructureUtils::rnastructure_code(k, sequence, mod_sequence, rsp);
-    };
-
-    std::vector<rnastructure::LoopElement> elements;
-    const auto add_unpaired_up_to = [&](std::size_t position) {
-        for (; next < position; ++next) {
-            elements.push_back(rnastructure::LoopElement::unpaired(code(next)));
-        }
-    };
-
-    for (const LoopNode* child : children) {
-        if (child->begin < next || child->end <= child->begin || child->end >= end) {
-            THROW_ERROR(std::string("Invalid child of the ") + loop_name + ": begin = " +
-                        std::to_string(child->begin) + ", end = " + std::to_string(child->end));
-        }
-        add_unpaired_up_to(child->begin);
-        next = child->end + 1;
-
-        // A helix is its first pair and the nucleotides after and before it, inside the helix.
-        const std::size_t p = child->begin;
-        const std::size_t q = child->end;
-        elements.push_back(
-            child->loop_type == LoopType::Pseudoknot
-                ? rnastructure::LoopElement::other(code(p), code(q))
-                : rnastructure::LoopElement::helix(code(p), code(q), code(p + 1), code(q - 1)));
-    }
-    add_unpaired_up_to(end);
-    return elements;
 }
 
 }  // namespace
@@ -279,55 +241,86 @@ int RNAstructureFunctions::mismatch_energy(std::size_t i, std::size_t j,
 }
 
 // --------------------------------------------
-//            Multibranch Energy
+//               Coaxial Stacks
 // --------------------------------------------
-int RNAstructureFunctions::multibranch_energy(const LoopNode& node, const ProcessedRNAEntry& pRNA,
-                                              const rnastructure_param& rsp,
-                                              rnastructure::MultibranchRule rule,
-                                              rnastructure::CoaxialStacking coaxial) {
-    const std::string& sequence = pRNA.get_sequence();
-    const std::vector<std::string_view>& mod_sequence = pRNA.get_modified_sequence();
-    if (node.loop_type != LoopType::Multibranch || node.children.empty() ||
-        node.end <= node.begin || node.end >= sequence.size()) {
-        THROW_ERROR("multibranch_energy should only be called for multibranch loops: begin = " +
-                    std::to_string(node.begin) + ", end = " + std::to_string(node.end));
-    }
-
+int RNAstructureFunctions::coaxial_stack_energy(std::size_t i, std::size_t j, std::size_t next_i,
+                                                std::size_t next_j, const std::string& sequence,
+                                                const std::vector<std::string_view>& mod_sequence,
+                                                const rnastructure_param& rsp) {
     const auto code = [&](std::size_t k) {
         return RNAstructureUtils::rnastructure_code(k, sequence, mod_sequence, rsp);
     };
-    const rnastructure::Code none = rnastructure::kNoNucleotide;
-    const std::size_t i = node.begin;
-    const std::size_t j = node.end;
-
-    // ------------------ Closing Pair ------------------
-    // RNAstructure's helix end also takes the nucleotides outside the pair
     const rnastructure::Code i_code = code(i);
     const rnastructure::Code j_code = code(j);
-    const rnastructure::Code n5d_outer = i >= 1 ? code(i - 1) : none;
-    const rnastructure::Code n3d_outer = j + 1 < sequence.size() ? code(j + 1) : none;
+    const rnastructure::Code next_i_code = code(next_i);
+    const rnastructure::Code next_j_code = code(next_j);
 
-    // ------------------ Child Stems and Unpaired Bases ------------------
-    const std::vector<rnastructure::LoopElement> loop =
-        loop_elements(node.children, i + 1, j, "multibranch loop", pRNA, rsp);
+    return RNAstructureUtils::from_rnastructure(
+        rnastructure::coaxial_stack_energy(i_code, j_code, next_i_code, next_j_code, rsp.data));
+}
 
-    return RNAstructureUtils::from_rnastructure(rnastructure::multibranch_energy(
-        i_code, j_code, n5d_outer, n3d_outer, loop, rsp.data, rule, coaxial));
+int RNAstructureFunctions::coaxial_mismatch_energy(
+    std::size_t i, std::size_t j, std::size_t other_i, std::size_t other_j,
+    const std::string& sequence, const std::vector<std::string_view>& mod_sequence,
+    const rnastructure_param& rsp) {
+    const auto code = [&](std::size_t k) {
+        return RNAstructureUtils::rnastructure_code(k, sequence, mod_sequence, rsp);
+    };
+    const rnastructure::Code i_code = code(i);
+    const rnastructure::Code j_code = code(j);
+    const rnastructure::Code other_i_code = code(other_i);
+    const rnastructure::Code other_j_code = code(other_j);
+    const rnastructure::Code n5d = code(i - 1);
+    const rnastructure::Code n3d = code(j + 1);
+
+    // ThermoRNA has a function for the other helix after i-j and one for the other helix before it.
+    // They are the same lookup, from the point of view of the helix with the mismatch.
+    return RNAstructureUtils::from_rnastructure(rnastructure::coaxial_stack_mismatch5_energy(
+        i_code, j_code, other_i_code, other_j_code, n5d, n3d, rsp.data));
 }
 
 // --------------------------------------------
-//            External Loop Energy
+//            Multibranch Penalty
 // --------------------------------------------
-int RNAstructureFunctions::external_energy(const std::vector<LoopNode*>& children,
-                                           const ProcessedRNAEntry& pRNA,
-                                           const rnastructure_param& rsp,
-                                           rnastructure::CoaxialStacking coaxial) {
-    const std::string& sequence = pRNA.get_sequence();
-    const std::vector<rnastructure::LoopElement> loop =
-        loop_elements(children, 0, sequence.size(), "external loop", pRNA, rsp);
+int RNAstructureFunctions::multibranch_penalty(const LoopNode& node, const rnastructure_param& rsp,
+                                               rnastructure::MultibranchRule rule) {
+    const rnastructure::MiscLoop& m = rsp.data.misc();
 
-    return RNAstructureUtils::from_rnastructure(
-        rnastructure::exterior_energy(loop, rsp.data, coaxial));
+    // Unpaired nucleotides after each helix. The first helix is the closing pair.
+    std::vector<int> gaps;
+    std::size_t next = node.begin + 1;
+    for (const LoopNode* child : node.children) {
+        gaps.push_back(static_cast<int>(child->begin - next));
+        next = child->end + 1;
+    }
+    gaps.push_back(static_cast<int>(node.end - next));
+
+    const int helices = static_cast<int>(gaps.size());
+    const int unpaired = std::accumulate(gaps.begin(), gaps.end(), 0);
+    const int penalty = m.efn2a + helices * m.efn2c;
+    if (rule == rnastructure::MultibranchRule::Simple) {
+        return RNAstructureUtils::from_rnastructure(penalty + unpaired * m.efn2b);
+    }
+
+    // Beyond 8 unpaired nucleotides, efn2 switches to a logarithm (1.1 kcal/mol, not a parameter)
+    int unpaired_penalty = unpaired * m.efn2b;
+    if (unpaired > 8) {
+        unpaired_penalty = 8 * m.efn2b + static_cast<int>(11.0 * std::log(unpaired / 8.0) + 0.5);
+    }
+
+    const int strain = helices % 2 != 0 && unpaired <= 1 ? m.strain : 0;
+
+    // How much the gaps on the two sides of a helix differ, on average, and at most 2. In single
+    // precision like efn2, so that it rounds the same way.
+    int differences = 0;
+    for (std::size_t k = 0; k < gaps.size(); ++k) {
+        differences += std::abs(gaps[k] - gaps[(k + 1) % gaps.size()]);
+    }
+    const float average = static_cast<float>(differences) / static_cast<float>(helices);
+    const float asymmetry = static_cast<float>(m.mlasym) * std::min(2.0F, average);
+
+    return RNAstructureUtils::from_rnastructure(penalty + unpaired_penalty + strain +
+                                                static_cast<int>(asymmetry + 0.5));
 }
 
 }  // namespace knotergy

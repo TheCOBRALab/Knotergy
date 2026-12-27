@@ -1,20 +1,23 @@
 #include "energy/EnergyFunctions.hpp"
 
+#include "energy/LoopEnergy.hpp"
 #include "energy/modified_bases/ModBaseUtils.hpp"
-#include "energy/modified_bases/ModExternal.hpp"
 #include "energy/modified_bases/ModHairpin.hpp"
 #include "energy/modified_bases/ModInternal.hpp"
-#include "energy/modified_bases/ModMultiloop.hpp"
 #include "energy/modified_bases/ModStack.hpp"
 #include "energy/rna_structure/RNAstructureFunctions.hpp"
 #include "energy/vienna/ViennaFunctions.hpp"
 #include "utils/common.hpp"
 
 namespace knotergy {
+bool EnergyFunctions::uses_rnastructure() const {
+    return em_ == PKFreeEnergyModel::efn2 || em_ == PKFreeEnergyModel::enf2Simple;
+}
+
 int EnergyFunctions::stack(const std::size_t i, const std::size_t j, const std::size_t ci,
                            const std::size_t cj, const std::string& sequence,
-                           const std::vector<std::string_view>& mod_sequence) {
-    if (em_ == PKFreeEnergyModel::efn2 || em_ == PKFreeEnergyModel::enf2Simple) {
+                           const std::vector<std::string_view>& mod_sequence) const {
+    if (uses_rnastructure()) {
         return RNAstructureFunctions::stack_energy(i, j, ci, cj, sequence, mod_sequence, rsp_);
     }
 
@@ -30,8 +33,9 @@ int EnergyFunctions::stack(const std::size_t i, const std::size_t j, const std::
 }
 
 int EnergyFunctions::d5(const std::size_t i, const std::size_t j, const std::string& sequence,
-                        const std::vector<std::string_view>& mod_sequence, const bool is_closing) {
-    if (em_ == PKFreeEnergyModel::efn2 || em_ == PKFreeEnergyModel::enf2Simple) {
+                        const std::vector<std::string_view>& mod_sequence,
+                        const bool is_closing) const {
+    if (uses_rnastructure()) {
         return RNAstructureFunctions::dangle5_energy(i, j, sequence, mod_sequence, rsp_,
                                                      is_closing);
     }
@@ -50,8 +54,9 @@ int EnergyFunctions::d5(const std::size_t i, const std::size_t j, const std::str
 }
 
 int EnergyFunctions::d3(const std::size_t i, const std::size_t j, const std::string& sequence,
-                        const std::vector<std::string_view>& mod_sequence, const bool is_closing) {
-    if (em_ == PKFreeEnergyModel::efn2 || em_ == PKFreeEnergyModel::enf2Simple) {
+                        const std::vector<std::string_view>& mod_sequence,
+                        const bool is_closing) const {
+    if (uses_rnastructure()) {
         return RNAstructureFunctions::dangle3_energy(i, j, sequence, mod_sequence, rsp_,
                                                      is_closing);
     }
@@ -71,8 +76,8 @@ int EnergyFunctions::d3(const std::size_t i, const std::size_t j, const std::str
 
 int EnergyFunctions::mismatch(const std::size_t i, const std::size_t j, const std::string& sequence,
                               const std::vector<std::string_view>& mod_sequence,
-                              const bool is_external, const bool is_closing) {
-    if (em_ == PKFreeEnergyModel::efn2 || em_ == PKFreeEnergyModel::enf2Simple) {
+                              const bool is_external, const bool is_closing) const {
+    if (uses_rnastructure()) {
         return RNAstructureFunctions::mismatch_energy(i, j, sequence, mod_sequence, rsp_,
                                                       is_external, is_closing);
     }
@@ -93,8 +98,8 @@ int EnergyFunctions::mismatch(const std::size_t i, const std::size_t j, const st
 
 int EnergyFunctions::terminal(const std::size_t i, const std::size_t j, const std::string& sequence,
                               const std::vector<std::string_view>& mod_sequence,
-                              const bool is_closing) {
-    if (em_ == PKFreeEnergyModel::efn2 || em_ == PKFreeEnergyModel::enf2Simple) {
+                              const bool is_closing) const {
+    if (uses_rnastructure()) {
         // The end of the helix as the loop sees it: from inside the pair when it closes the loop.
         return is_closing ? RNAstructureFunctions::helix_end(j, i, sequence, mod_sequence, rsp_)
                           : RNAstructureFunctions::helix_end(i, j, sequence, mod_sequence, rsp_);
@@ -114,8 +119,9 @@ int EnergyFunctions::terminal(const std::size_t i, const std::size_t j, const st
 }
 
 int EnergyFunctions::hairpin(const std::size_t i, const std::size_t j, const std::string& sequence,
-                             const std::vector<std::string_view>& mod_sequence, bool& is_inf) {
-    if (em_ == PKFreeEnergyModel::efn2 || em_ == PKFreeEnergyModel::enf2Simple) {
+                             const std::vector<std::string_view>& mod_sequence,
+                             bool& is_inf) const {
+    if (uses_rnastructure()) {
         return RNAstructureFunctions::hairpin_energy(i, j, sequence, mod_sequence, rsp_, is_inf);
     }
 
@@ -132,8 +138,8 @@ int EnergyFunctions::hairpin(const std::size_t i, const std::size_t j, const std
 
 int EnergyFunctions::internal(const std::size_t i, const std::size_t j, const std::size_t ci,
                               const std::size_t cj, const std::string& sequence,
-                              const std::vector<std::string_view>& mod_sequence) {
-    if (em_ == PKFreeEnergyModel::efn2 || em_ == PKFreeEnergyModel::enf2Simple) {
+                              const std::vector<std::string_view>& mod_sequence) const {
+    if (uses_rnastructure()) {
         return RNAstructureFunctions::internal_loop_energy(i, j, ci, cj, sequence, mod_sequence,
                                                            rsp_);
     }
@@ -150,40 +156,59 @@ int EnergyFunctions::internal(const std::size_t i, const std::size_t j, const st
     return NULL_ENERGY;
 }
 
-int EnergyFunctions::multibranch(const LoopNode& node, const ProcessedRNAEntry& pRNA) {
-    if (em_ == PKFreeEnergyModel::efn2 || em_ == PKFreeEnergyModel::enf2Simple) {
-        bool simple_multibranch_rule = em_ == PKFreeEnergyModel::enf2Simple;
-        return RNAstructureFunctions::multibranch_energy(node, pRNA, rsp_,
-                                                         simple_multibranch_rule
-                                                             ? rnastructure::MultibranchRule::Simple
-                                                             : rnastructure::MultibranchRule::Efn2);
+int EnergyFunctions::coaxial_stack(const std::size_t i, const std::size_t j,
+                                   const std::size_t next_i, const std::size_t next_j,
+                                   const std::string& sequence,
+                                   const std::vector<std::string_view>& mod_sequence) const {
+    if (uses_rnastructure()) {
+        return RNAstructureFunctions::coaxial_stack_energy(i, j, next_i, next_j, sequence,
+                                                           mod_sequence, rsp_);
     }
 
-    if (pRNA.has_modified_bases()) {
-        return ModMultiloop::find_mod_multiloop_energy(node, pRNA, vp_, mp_);
+    // The two pairs stack like in a helix, but ViennaRNA has no salt correction for this stack
+    const int stack_energy = stack(j, i, next_i, next_j, sequence, mod_sequence);
+    return stack_energy - vp_.p->SaltStack;
+}
+
+int EnergyFunctions::coaxial_mismatch(const std::size_t i, const std::size_t j,
+                                      const std::size_t other_i, const std::size_t other_j,
+                                      const std::string& sequence,
+                                      const std::vector<std::string_view>& mod_sequence,
+                                      const bool is_external) const {
+    if (uses_rnastructure()) {
+        return RNAstructureFunctions::coaxial_mismatch_energy(i, j, other_i, other_j, sequence,
+                                                              mod_sequence, rsp_);
     }
 
-    if (em_ == PKFreeEnergyModel::ViennaRNA2) {
-        return ViennaFunctions::multibranch_energy(node, pRNA, vp_);
-    }
+    const bool is_closing = i > j;
+    const int mismatch_energy =
+        is_closing ? mismatch(j, i, sequence, mod_sequence, is_external, is_closing)
+                   : mismatch(i, j, sequence, mod_sequence, is_external);
+    return mismatch_energy +
+           ViennaFunctions::mismatch_on_other_helix_energy(sequence[i - 1], sequence[j + 1], vp_);
+}
 
-    return NULL_ENERGY;
+int EnergyFunctions::multibranch_penalty(const LoopNode& node) const {
+    if (uses_rnastructure()) {
+        const bool simple_multibranch_rule = em_ == PKFreeEnergyModel::enf2Simple;
+        return RNAstructureFunctions::multibranch_penalty(
+            node, rsp_,
+            simple_multibranch_rule ? rnastructure::MultibranchRule::Simple
+                                    : rnastructure::MultibranchRule::Efn2);
+    }
+    return ViennaFunctions::multibranch_penalty(node, vp_);
+}
+
+DangleModel EnergyFunctions::dangle_model() const {
+    return uses_rnastructure() ? DangleModel::D4 : static_cast<DangleModel>(vp_.md.dangles);
+}
+
+int EnergyFunctions::multibranch(const LoopNode& node, const ProcessedRNAEntry& pRNA) const {
+    return LoopEnergy::multibranch(node, pRNA, dangle_model(), *this);
 }
 
 int EnergyFunctions::external(const std::vector<LoopNode*>& children,
-                              const ProcessedRNAEntry& pRNA) {
-    if (em_ == PKFreeEnergyModel::efn2 || em_ == PKFreeEnergyModel::enf2Simple) {
-        return RNAstructureFunctions::external_energy(children, pRNA, rsp_);
-    }
-
-    if (pRNA.has_modified_bases()) {
-        return ModExternal::find_mod_external_energy(children, pRNA, vp_, mp_);
-    }
-
-    if (em_ == PKFreeEnergyModel::ViennaRNA2) {
-        return ViennaFunctions::external_energy(children, pRNA, vp_);
-    }
-
-    return NULL_ENERGY;
+                              const ProcessedRNAEntry& pRNA) const {
+    return LoopEnergy::external(children, pRNA, dangle_model(), *this);
 }
 }  // namespace knotergy

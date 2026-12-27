@@ -13,11 +13,10 @@
 #include <RNAstructure/eval/multibranch.hpp>
 #include <energy/ComputeEnergy.hpp>
 #include <energy/EnergyFunctions.hpp>
+#include <energy/LoopEnergy.hpp>
 #include <energy/modified_bases/ModBaseUtils.hpp>
-#include <energy/modified_bases/ModExternal.hpp>
 #include <energy/modified_bases/ModHairpin.hpp>
 #include <energy/modified_bases/ModInternal.hpp>
-#include <energy/modified_bases/ModMultiloop.hpp>
 #include <energy/rna_structure/RNAstructureFunctions.hpp>
 #include <energy/rna_structure/RNAstructureUtils.hpp>
 #include <energy/vienna/ViennaFunctions.hpp>
@@ -130,43 +129,57 @@ struct StructureCase {
 
 namespace rs = knotergy::rnastructure;
 
+using knotergy::DangleModel;
+
+// All parameters, with RNAstructure's selected.
+knotergy::AllParams all_params(const knotergy::rnastructure_param& rsp,
+                               rs::MultibranchRule rule = rs::MultibranchRule::Efn2) {
+    return {rsp, knotergy::all_mod_params{}, knotergy::pk_param{},
+            rule == rs::MultibranchRule::Simple ? knotergy::PKFreeEnergyModel::enf2Simple
+                                                : knotergy::PKFreeEnergyModel::efn2};
+}
+
 // Energy of the exterior loop of a structure.
 int exterior(const std::string& sequence, const std::string& structure,
-             const knotergy::rnastructure_param& rsp,
-             rs::CoaxialStacking coaxial = rs::CoaxialStacking::On) {
+             const knotergy::rnastructure_param& rsp, DangleModel dangles = DangleModel::D4) {
     const knotergy::ProcessedRNAEntry rna = process(sequence, structure);
     knotergy::LoopFactory factory(rna);
-    return RNAstructureFunctions::external_energy(factory.get_root_node().children, rna, rsp,
-                                                  coaxial);
+    const knotergy::AllParams params = all_params(rsp);
+    const knotergy::EnergyFunctions functions(params);
+    return knotergy::LoopEnergy::external(factory.get_root_node().children, rna, dangles,
+                                          functions);
 }
 
 // Energy of the multibranch loop closed by the pair that opens at position i.
 int multibranch(const std::string& sequence, const std::string& structure, std::size_t i,
                 const knotergy::rnastructure_param& rsp,
                 rs::MultibranchRule rule = rs::MultibranchRule::Efn2,
-                rs::CoaxialStacking coaxial = rs::CoaxialStacking::On) {
+                DangleModel dangles = DangleModel::D4) {
     const knotergy::ProcessedRNAEntry rna = process(sequence, structure);
     knotergy::LoopFactory factory(rna);
-    return RNAstructureFunctions::multibranch_energy(*factory.get_node_table()[i], rna, rsp, rule,
-                                                     coaxial);
+    const knotergy::AllParams params = all_params(rsp, rule);
+    const knotergy::EnergyFunctions functions(params);
+    return knotergy::LoopEnergy::multibranch(*factory.get_node_table()[i], rna, dangles, functions);
 }
 
 // Energy of a structure: its exterior loop and every loop inside it.
 int total(const std::string& sequence, const std::string& structure,
           const knotergy::rnastructure_param& rsp,
           rs::MultibranchRule rule = rs::MultibranchRule::Efn2,
-          rs::CoaxialStacking coaxial = rs::CoaxialStacking::On) {
+          DangleModel dangles = DangleModel::D4) {
     const knotergy::ProcessedRNAEntry rna = process(sequence, structure);
     knotergy::LoopFactory factory(rna);
+    const knotergy::AllParams params = all_params(rsp, rule);
+    const knotergy::EnergyFunctions functions(params);
     int energy =
-        RNAstructureFunctions::external_energy(factory.get_root_node().children, rna, rsp, coaxial);
+        knotergy::LoopEnergy::external(factory.get_root_node().children, rna, dangles, functions);
     for (std::size_t i = 0; i < structure.size(); ++i) {
         if (structure[i] != '(') continue;
         const knotergy::LoopNode& loop = *factory.get_node_table()[i];
         if (loop.loop_type == knotergy::LoopType::Hairpin) {
             energy += hairpin(rna, loop.begin, loop.end, rsp);
         } else if (loop.loop_type == knotergy::LoopType::Multibranch) {
-            energy += RNAstructureFunctions::multibranch_energy(loop, rna, rsp, rule, coaxial);
+            energy += knotergy::LoopEnergy::multibranch(loop, rna, dangles, functions);
         } else {  // internal loop or bulge, or a stack when nothing is unpaired
             energy += RNAstructureFunctions::internal_loop_energy(
                 loop.begin, loop.end, loop.children[0]->begin, loop.children[0]->end,
@@ -715,9 +728,10 @@ TEST(RNAstructureEnergies, MultibranchLoopsMatchEfn2) {
     EXPECT_THROW((void) multibranch("GGACAAAAGUCC", h, 3, rsp), knotergy::DetailedException);
     const knotergy::ProcessedRNAEntry rna = process("GGACAAAAGUCC", h);
     knotergy::LoopFactory factory(rna);
-    EXPECT_THROW(
-        (void) RNAstructureFunctions::multibranch_energy(factory.get_root_node(), rna, rsp),
-        knotergy::DetailedException);
+    const knotergy::AllParams params = all_params(rsp);
+    const knotergy::EnergyFunctions functions(params);
+    EXPECT_THROW((void) functions.multibranch(factory.get_root_node(), rna),
+                 knotergy::DetailedException);
 }
 
 // A pseudoknotted child counts as a helix of the loop, but it has no helix end and nothing
@@ -916,15 +930,15 @@ TEST(RNAstructureEnergies, EncodedNucleotidesGiveTheSameEnergies) {
 
 // A symbol RNAstructure's sets do not know is an error that names the symbol, with or without
 // modified bases in the sequence.
-// The two arguments of multibranch_energy and external_energy that leave efn2's default:
-// the simple multibranch rule (efn2 --simple), and loops without coaxial stacking. efn2 has no
+// The two ways to leave efn2's default: the simple multibranch rule (efn2 --simple), and loops
+// without coaxial stacking (dangle model 1). efn2 has no
 // option for the second. Its expected values are what RNAstructure's own folding recursion
 // gives a structure when its coaxial stacking is disabled (as with Fold --disablecoax) and the
 // structure is the only one it is allowed to find; that recursion uses the simple rule.
 TEST(RNAstructureEnergies, SimpleRuleAndNoCoaxialStacking) {
     const knotergy::rnastructure_param rsp = knotergy::RNAstructureParams::load();
     const rs::MultibranchRule simple = rs::MultibranchRule::Simple;
-    const rs::CoaxialStacking off = rs::CoaxialStacking::Off;
+    const DangleModel off = DangleModel::D1;
 
     // Three helices with nothing unpaired: efn2 -w has Multiloop = 8.2, efn2 -w -s 5.1. Without
     // coaxial stacking nothing is left that can stack: the offset and the penalty per helix.
@@ -1265,13 +1279,10 @@ TEST(EnergyFunctions, MultibranchFollowsTheSelectedModel) {
     knotergy::EnergyFunctions rs_energy(rs_params);
 
     // ViennaRNA with unmodified input
-    const int vienna = vienna_energy.multibranch(plain_loop, plain_rna);
-    EXPECT_EQ(vienna, knotergy::ViennaFunctions::multibranch_energy(plain_loop, plain_rna, vp));
+    EXPECT_EQ(vienna_energy.multibranch(plain_loop, plain_rna), 210);
 
     // ViennaRNA with the JSON modified-base corrections
-    EXPECT_EQ(vienna_energy.multibranch(loop, rna),
-              knotergy::ModMultiloop::find_mod_multiloop_energy(loop, rna, vp, mp));
-    EXPECT_NE(vienna_energy.multibranch(loop, rna), vienna);
+    EXPECT_EQ(vienna_energy.multibranch(loop, rna), 120);
 
     // RNAstructure selected explicitly
     EXPECT_EQ(rs_energy.multibranch(loop, rna), 220);
@@ -1303,17 +1314,91 @@ TEST(EnergyFunctions, ExternalFollowsTheSelectedModel) {
     knotergy::EnergyFunctions rs_energy(rs_params);
 
     // ViennaRNA with unmodified input
-    const int vienna = vienna_energy.external(plain_factory.get_root_node().children, plain_rna);
-    EXPECT_EQ(vienna, knotergy::ViennaFunctions::external_energy(
-                          plain_factory.get_root_node().children, plain_rna, vp));
+    EXPECT_EQ(vienna_energy.external(plain_factory.get_root_node().children, plain_rna), -150);
 
     // ViennaRNA with the JSON modified-base corrections
-    EXPECT_EQ(vienna_energy.external(children, rna),
-              knotergy::ModExternal::find_mod_external_energy(children, rna, vp, mp));
-    EXPECT_NE(vienna_energy.external(children, rna), vienna);
+    EXPECT_EQ(vienna_energy.external(children, rna), -180);
 
     // RNAstructure selected explicitly
     EXPECT_EQ(rs_energy.external(children, rna), -180);
+}
+
+// The five dangle models with ViennaRNA's parameters. The loops have only G-C pairs, so no
+// terminal penalties.
+TEST(LoopEnergy, DangleModels) {
+    const knotergy::pk_param pkp =
+        knotergy::PseudoknotParams::load_pk_param(pkp_file, knotergy::RoundMethod::None);
+    const knotergy::vrna_md_param vp =
+        knotergy::ViennaParams::load_energy_parameters(turner_file, 2);
+    const knotergy::AllParams params(vp, knotergy::all_mod_params{}, pkp);
+    const knotergy::EnergyFunctions functions(params);
+
+    struct Case {
+        const char* what;
+        std::string sequence;
+        std::string structure;
+        std::vector<int> expected;  // -d 0, 1, 2, 3, 4
+    };
+
+    // -d 4: a flush stack is -2.4 (CG on GC). Across an A, the mismatch is -1.5 and the rest -2.2.
+    const std::vector<Case> external = {
+        {"flush", "GGACAAAAGUCCGGACAAAAGUCC", "((((....))))((((....))))", {0, 0, -200, 0, -240}},
+        {"one nucleotide between",
+         "GGACAAAAGUCCAGGACAAAAGUCCA",
+         "((((....)))).((((....)))).",
+         {0, -340, -320, -340, -370}},
+    };
+    // Penalties: 9.3 for the loop and -0.9 for each of the 3 helices
+    const std::vector<Case> multibranch = {
+        {"flush",
+         "GCGGACAAAAGUCCGGACAAAAGUCCGC",
+         "((((((....))))((((....))))))",
+         {660, 660, 210, 420, 420}},
+        {"one nucleotide between",
+         "GCAGGACAAAAGUCCAGGACAAAAGUCCAGC",
+         "((.((((....)))).((((....)))).))",
+         {660, 150, 210, 150, 120}},
+    };
+
+    for (std::size_t d = 0; d < 5; ++d) {
+        const DangleModel dangles = static_cast<DangleModel>(d);
+        for (const Case& c : external) {
+            const knotergy::ProcessedRNAEntry rna = process(c.sequence, c.structure);
+            knotergy::LoopFactory factory(rna);
+            EXPECT_EQ(knotergy::LoopEnergy::external(factory.get_root_node().children, rna, dangles,
+                                                     functions),
+                      c.expected[d])
+                << c.what << ", -d " << d;
+        }
+        for (const Case& c : multibranch) {
+            const knotergy::ProcessedRNAEntry rna = process(c.sequence, c.structure);
+            knotergy::LoopFactory factory(rna);
+            EXPECT_EQ(knotergy::LoopEnergy::multibranch(*factory.get_node_table()[1], rna, dangles,
+                                                        functions),
+                      c.expected[d])
+                << c.what << ", -d " << d;
+        }
+    }
+}
+
+// The coaxial stack across a nucleotide changes with the temperature like every other energy. The
+// same loop with RNAstructure's parameters is -4.2 at 25 C and -2.6 at 60 C.
+TEST(LoopEnergy, CoaxialMismatchDependsOnTheTemperature) {
+    const knotergy::pk_param pkp =
+        knotergy::PseudoknotParams::load_pk_param(pkp_file, knotergy::RoundMethod::None);
+    const knotergy::ProcessedRNAEntry rna =
+        process("GGACAAAAGUCCAGGACAAAAGUCCA", "((((....)))).((((....)))).");
+    knotergy::LoopFactory factory(rna);
+
+    const std::vector<std::pair<double, int>> cases = {{25.0, -423}, {37.0, -370}, {60.0, -266}};
+    for (const auto& [temperature, expected] : cases) {
+        const knotergy::vrna_md_param vp =
+            knotergy::ViennaParams::load_energy_parameters(turner_file, 4, temperature);
+        const knotergy::AllParams params(vp, knotergy::all_mod_params{}, pkp);
+        const knotergy::EnergyFunctions functions(params);
+        EXPECT_EQ(functions.external(factory.get_root_node().children, rna), expected)
+            << temperature;
+    }
 }
 
 // efn2 --simple: select the simple multibranch rule via the model enum.

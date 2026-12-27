@@ -1,10 +1,8 @@
 
 #include "ViennaFunctions.hpp"
 
-#include <ViennaRNA/eval/exterior.hpp>
 #include <ViennaRNA/eval/hairpin.hpp>
 #include <ViennaRNA/eval/internal.hpp>
-#include <ViennaRNA/eval/multibranch.hpp>
 #include <ViennaRNA/model.hpp>
 #include <ViennaRNA/sequences/alphabet.hpp>
 #include <ViennaRNA/utils/basic.hpp>
@@ -89,79 +87,39 @@ int ViennaFunctions::internal_loop_energy(std::size_t i, std::size_t j, std::siz
 }
 
 // --------------------------------------------
-//            Multibranch Energy
+//            Multibranch Penalty
 // --------------------------------------------
-
-int ViennaFunctions::multibranch_energy(const LoopNode& node, const ProcessedRNAEntry& pRNA,
-                                        const vrna_md_param& vp) {
-    // ------------------- Penalties -------------------
-    // closing penalty + unpaired bases penalty
-    int penalties = vp.p->MLclosing + node.exclusive_unpaired_bases_count * vp.p->MLbase;
-
-    // ------------------ Dangle Energies ------------------
-    if (vp.md.dangles == 1) {
-        return Dangle1::get_multibranch_dangle_1(node, pRNA, vp) + penalties;
-    }
-
-    if (vp.md.dangles == 3) {
-        return CoaxialStacking::get_multibranch_dangle_3(node, pRNA, vp) + penalties;
-    }
-
-    int energy = penalties;
-
-    const std::string& sequence = pRNA.get_sequence();
-    // ------------------ Closing Pair Energy ------------------
-    unsigned int pair_type =
-        ViennaUtils::reverse_pair_type(sequence[node.begin], sequence[node.end], vp.md);
-    auto [n3d, n5d] = ViennaUtils::encode_inner_dangles(node.begin, node.end, pRNA, vp.md);
-
-    energy += viennarna::vrna_E_multibranch_stem(pair_type, n5d, n3d, vp.p);
-
-    // ------------------ Child Stems Energy ------------------
-    for (const LoopNode* child : node.children) {
-        if (child->loop_type == LoopType::Pseudoknot) {
-            energy += vp.p->MLintern[1];
-            continue;
-        }
-
-        std::size_t ci = child->begin;
-        std::size_t cj = child->end;
-        unsigned int c_pair_type =
-            ViennaUtils::get_pair_type(sequence[child->begin], sequence[child->end], vp.md);
-        auto [n5d_outer, n3d_outer] = ViennaUtils::encode_outer_dangles(ci, cj, pRNA, vp.md);
-
-        energy += viennarna::vrna_E_multibranch_stem(c_pair_type, n5d_outer, n3d_outer, vp.p);
-    }
-
-    return energy;
+int ViennaFunctions::multibranch_penalty(const LoopNode& node, const vrna_md_param& vp) {
+    // The closing pair and the children. A pseudoknot counts as a helix.
+    const int helices = static_cast<int>(node.children.size()) + 1;
+    return vp.p->MLclosing + node.exclusive_unpaired_bases_count * vp.p->MLbase +
+           helices * vp.p->MLintern[1];
 }
 
 // --------------------------------------------
-//            External Loop Energy
+//        Coaxial Stack with a Mismatch
 // --------------------------------------------
-
-int ViennaFunctions::external_energy(const std::vector<LoopNode*>& children,
-                                     const ProcessedRNAEntry& pRNA, const vrna_md_param& vp) {
-    // ------------------ Dangle 1 Energy ------------------
-    if (vp.md.dangles == 1 || vp.md.dangles == 3) {
-        return Dangle1::get_external_dangle_1(children, pRNA, vp);
+int ViennaFunctions::mismatch_on_other_helix_energy(char n5d, char n3d, const vrna_md_param& vp) {
+    // Turner 2004, at 37 C
+    int energy = -220;
+    int enthalpy = -850;
+    switch (ViennaUtils::get_pair_type(n5d, n3d, vp.md)) {
+        case 1:  // CG
+        case 2:  // GC
+        case 5:  // AU
+        case 6:  // UA
+            energy = -250;
+            enthalpy = -880;
+            break;
+        case 3:  // GU
+        case 4:  // UG
+            energy = -230;
+            enthalpy = -860;
+            break;
+        default: break;
     }
-
-    const std::string& sequence = pRNA.get_sequence();
-
-    // ------------------ No dangles or dangle type 2 ------------------
-    int energy = 0;
-    for (const LoopNode* child : children) {
-        if (child->loop_type == LoopType::Pseudoknot) {
-            continue;
-        }
-        auto [n5d_outer, n3d_outer] =
-            ViennaUtils::encode_outer_dangles(child->begin, child->end, pRNA, vp.md);
-        unsigned int pair_type =
-            ViennaUtils::get_pair_type(sequence[child->begin], sequence[child->end], vp.md);
-        energy += viennarna::vrna_E_exterior_stem(pair_type, n5d_outer, n3d_outer, vp.p);
-    }
-    return energy;
+    const double temperature_factor = (vp.md.temperature + 273.15) / 310.15;
+    return static_cast<int>(enthalpy - (enthalpy - energy) * temperature_factor);
 }
 
 // --------------------------------------------

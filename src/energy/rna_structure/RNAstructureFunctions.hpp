@@ -3,7 +3,6 @@
 #include "energy/rna_structure/RNAstructureUtils.hpp"
 #include "io/parameters/RNAstructureParams.hpp"
 #include "loop_tree/LoopNode.hpp"
-#include "preprocessing/ProcessedRNAEntry.hpp"
 #include "utils/common.hpp"
 
 #include <RNAstructure/eval/multibranch.hpp>
@@ -194,77 +193,60 @@ class RNAstructureFunctions {
                                              bool is_external = false, bool is_closing = false);
 
     /**
-     * @brief Calculate multibranch loop energy (efn2's ergmulti).
+     * @brief Calculate a coaxial stack of two helices with nothing between them.
      *
-     * The loop is a circle of helices with unpaired nucleotides between them: the pair that
-     * closes it, seen from inside, and its branches. Its energy is the sum of
-     * - an offset, a penalty per helix and a penalty per unpaired nucleotide, which is
-     *   logarithmic beyond 8 nucleotides;
-     * - an asymmetry penalty, for how much the numbers of unpaired nucleotides on the two sides
-     *   of a helix differ, averaged over the helices;
-     * - a strain penalty when an odd number of helices has at most one unpaired nucleotide
-     *   among them (a three-way junction without unpaired nucleotides, for example);
-     * - the helix end of every helix;
-     * - the lowest energy over the ways the helices and the nucleotides next to them can stack,
-     *   as in an exterior loop (see external_energy), with the mismatches of multibranch loops.
-     *
-     * This is efn2's default. Two arguments change it:
-     * - rule: rnastructure::MultibranchRule::Simple is efn2 --simple, which leaves out the
-     *   logarithm, the asymmetry and the strain like RNAstructure's folding algorithms do. What
-     *   is left is a penalty per unpaired nucleotide and a sum over the helices.
-     * - coaxial: with rnastructure::CoaxialStacking::Off the helices do not stack on each other,
-     *   only unpaired nucleotides stack on them (dangling ends and terminal mismatches, each
-     *   nucleotide once). That is the scheme of dangle model 1.
-     * Together, Simple and Off give the energy that a folding algorithm without coaxial
-     * stacking minimizes: RNAstructure's Fold --disablecoax, or HFold's recursion with these
-     * parameters. efn2 has no option for it.
-     *
-     * A pseudoknotted child counts as a helix of the loop, but it has no helix end and nothing
-     * stacks on it, as in an exterior loop.
-     *
-     * @param node The loop node representing the multibranch loop.
-     * @param pRNA Processed RNA entry.
+     * @param i, j The first helix, as the loop meets it from 5' to 3': the pair that closes a
+     * multibranch loop is given as j, i.
+     * @param next_i, next_j The helix right after it.
+     * @param sequence The unmodified RNA nucleotide sequence.
+     * @param mod_sequence The modified RNA sequence (grapheme views); empty without modified bases.
      * @param rsp RNAstructure parameters.
-     * @param rule efn2's default energy, or the simple one.
-     * @param coaxial Whether helices can stack on each other.
-     * @return Multibranch loop energy in centicalories; INF when RNAstructure does not allow the
-     * end of one of the helices (a pair it cannot form, for example).
+     * @return Energy in centicalories; INF for a pair RNAstructure cannot form.
      */
-    [[nodiscard]] static int multibranch_energy(
-        const LoopNode& node, const ProcessedRNAEntry& pRNA, const rnastructure_param& rsp,
-        rnastructure::MultibranchRule rule = rnastructure::MultibranchRule::Efn2,
-        rnastructure::CoaxialStacking coaxial = rnastructure::CoaxialStacking::On);
+    [[nodiscard]] static int coaxial_stack_energy(std::size_t i, std::size_t j, std::size_t next_i,
+                                                  std::size_t next_j, const std::string& sequence,
+                                                  const std::vector<std::string_view>& mod_sequence,
+                                                  const rnastructure_param& rsp);
 
     /**
-     * @brief Calculate exterior loop energy (efn2's ergexterior).
+     * @brief Calculate a coaxial stack of two helices with one nucleotide between them.
      *
-     * The helix end of every branch, plus the lowest energy over the ways the helices and the
-     * nucleotides next to them can stack. Going through the loop 5' to 3', a helix does at most
-     * one of these, and a nucleotide is used at most once:
-     * - take the nucleotide before it as a 5' dangle, or the one after it as a 3' dangle;
-     * - take both as a terminal mismatch;
-     * - stack coaxially on the next helix when no nucleotide separates them;
-     * - stack coaxially on the next helix across the single nucleotide between them, which
-     *   forms a mismatch with the nucleotide before the first helix or after the second.
-     *
-     * With rnastructure::CoaxialStacking::Off the last two are left out: the scheme of dangle
-     * model 1, and the exterior loop of a folding algorithm without coaxial stacking (see
-     * multibranch_energy). The default is efn2's energy.
-     *
-     * A pseudoknotted child is not a helix RNAstructure has stacking rules for: nothing stacks
-     * on it, and the branches on its two sides do not stack on each other.
-     *
-     * @param children Child loop nodes of the exterior loop, in 5' to 3' order.
-     * @param pRNA Processed RNA entry.
+     * @param i, j The helix that i - 1 and j + 1 form a mismatch on, given as in
+     * coaxial_stack_energy.
+     * @param other_i, other_j The other helix, before or after it.
+     * @param sequence The unmodified RNA nucleotide sequence.
+     * @param mod_sequence The modified RNA sequence (grapheme views); empty without modified bases.
      * @param rsp RNAstructure parameters.
-     * @param coaxial Whether helices can stack on each other.
-     * @return Exterior loop energy in centicalories; INF when RNAstructure does not allow the
-     * end of a branch (a pair it cannot form, for example).
+     * @return Energy in centicalories, the mismatch included; INF for a pair RNAstructure cannot
+     * form.
      */
-    [[nodiscard]] static int external_energy(
-        const std::vector<LoopNode*>& children, const ProcessedRNAEntry& pRNA,
-        const rnastructure_param& rsp,
-        rnastructure::CoaxialStacking coaxial = rnastructure::CoaxialStacking::On);
+    [[nodiscard]] static int coaxial_mismatch_energy(
+        std::size_t i, std::size_t j, std::size_t other_i, std::size_t other_j,
+        const std::string& sequence, const std::vector<std::string_view>& mod_sequence,
+        const rnastructure_param& rsp);
+
+    /**
+     * @brief Calculate what a multibranch loop costs without its helix ends and stacking (the first
+     * part of efn2's ergmulti).
+     *
+     * - an offset, a penalty per helix and a penalty per unpaired nucleotide, which is logarithmic
+     *   beyond 8 nucleotides;
+     * - an asymmetry penalty, for how much the numbers of unpaired nucleotides on the two sides of
+     * a helix differ, averaged over the helices;
+     * - a strain penalty when an odd number of helices has at most one unpaired nucleotide among
+     *   them (a three-way junction without unpaired nucleotides, for example).
+     *
+     * A pseudoknot counts as a helix.
+     *
+     * @param node The loop node representing the multibranch loop.
+     * @param rsp RNAstructure parameters.
+     * @param rule rnastructure::MultibranchRule::Simple is efn2 --simple, which leaves out the
+     * logarithm, the asymmetry and the strain like RNAstructure's folding algorithms do.
+     * @return Penalty in centicalories.
+     */
+    [[nodiscard]] static int multibranch_penalty(
+        const LoopNode& node, const rnastructure_param& rsp,
+        rnastructure::MultibranchRule rule = rnastructure::MultibranchRule::Efn2);
 };
 
 }  // namespace knotergy

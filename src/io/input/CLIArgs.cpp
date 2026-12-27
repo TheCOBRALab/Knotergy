@@ -108,7 +108,7 @@ void print_help() {
         << "  -e, --round                           Rounds all decimal places in pseudoknot "
            "calculations\n"
         << "  -d, --dangles                         Specify the dangle model to be used "
-           "(base is 2)\n"
+           "(0-4, base is 2)\n"
         //   << "      --pk-dangles                      Enable pseudoknot dangle calculations\n"
         << "      --show-input                      Show the input sequence and structure\n"
         << "      --disable-cache                   Disable parameter caching\n"
@@ -325,9 +325,9 @@ bool CLIArgs::validate() const {
         return false;
     }
 
-    if (dangle < 0 || dangle > 3) {
+    if (dangle < 0 || dangle > 4) {
         std::cerr << ERROR << " Invalid dangle value: " << dangle
-                  << ". Dangle must be between 0 and 3.\n";
+                  << ". Dangle must be between 0 and 4.\n";
         return false;
     }
 

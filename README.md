@@ -247,8 +247,11 @@ Without `-e`, no rounding is applied. Using `-e` without a value selects Banker'
   Select how pseudoknot stacking and internal-loop energy contributions are rounded after applying their pseudoknot multipliers. Use `0` for no rounding, `1` for Banker's rounding, or `2`–`5` for the other supported methods. (default 0)
 
 
-- `-d`, `--dangle [0-3]`  
-  Dangle model to use with ViennaRNA parameters (default: `2`)
+- `-d`, `--dangles [0-4]`  
+  Dangle model to use with ViennaRNA parameters (default: `2`). `0`–`3` are ViennaRNA's and
+  match RNAeval. `4` is full coaxial stacking as in RNAstructure: flush and mismatch-mediated stacks, in
+  external and multibranch loops. Unlike `3`, it keeps the terminal AU/GU penalties in
+  multibranch loops.
 
 - `-T`, `--temp`  
   Calculate energies at set temperature (default 37°C)
