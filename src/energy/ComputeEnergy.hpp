@@ -64,7 +64,6 @@ class ComputeEnergy {
     double energy_ = 0.0;
     bool infinite_energy_flag_ = false;  ///< True if any loop produces infinite energy
     bool pk_dangles_ = false;            ///< Include pseudoknot dangle energy contributions
-    bool efn2_correction_ = false;       ///< Flag for efn2 single-bulge correction
 
     /**
      * @brief Process the entire loop tree and calculate energies.
