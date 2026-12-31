@@ -109,7 +109,6 @@ void print_help() {
            "calculations\n"
         << "  -d, --dangles                         Specify the dangle model to be used "
            "(0-4, base is 2)\n"
-        //   << "      --pk-dangles                      Enable pseudoknot dangle calculations\n"
         << "      --show-input                      Show the input sequence and structure\n"
         << "      --disable-cache                   Disable parameter caching\n"
         << "      --salt <salt>                     Salt Concentration (default: 1.021)\n"
@@ -259,9 +258,6 @@ ParseStatus CLIArgs::parse(int argc, char** argv, CLIArgs& out) {
 
         } else if (arg == "--show-input") {
             out.show_input = true;
-
-        } else if (arg == "--pk-dangles") {
-            out.pk_dangles = true;
 
         } else if (arg == "--disable-cache") {
             out.disable_cache = true;

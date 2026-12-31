@@ -1,7 +1,6 @@
 #include "energy/LoopEnergy.hpp"
 
 #include "energy/dangles/CoaxialStacking.hpp"
-#include "energy/dangles/DangleUtils.hpp"
 #include "utils/common.hpp"
 
 #include <algorithm>

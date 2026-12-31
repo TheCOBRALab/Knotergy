@@ -31,7 +31,7 @@ EnergyResult evaluate_entry(const knotergy::RNAEntry& rna, const knotergy::CLIAr
         knotergy::RNAProcessor::process_rna(rna, params.mp_, args.convert);
     knotergy::LoopFactory factory(processed_rna);
     knotergy::ComputeEnergy calculator(factory.get_root_node(), processed_rna, params,
-                                       args.pk_dangles, args.verbosity);
+                                       args.verbosity);
     return {calculator.getEnergy(), calculator.getInfiniteEnergyFlag(), {}};
 }
 

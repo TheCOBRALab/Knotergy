@@ -45,7 +45,6 @@ struct CLIArgs {
     VerbosityLevel verbosity = VerbosityLevel::Quiet;
     bool show_input = false;
     bool disable_cache = false;
-    bool pk_dangles = false;
     Convert convert = Convert::None;  // U to T or T to U
 
     // Reads argv into `out`. Problems are reported on stderr, so the caller

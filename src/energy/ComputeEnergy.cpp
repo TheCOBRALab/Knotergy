@@ -47,8 +47,7 @@ double ComputeEnergy::process_node(LoopNode& node) {
         case LoopType::Multibranch: node_energy = functions_.multibranch(node, pRNA_); break;
 
         case LoopType::Pseudoknot:
-            node_energy =
-                DirksPierce2009::pseudoknot_energy(node, pRNA_, params_, is_inf, pk_dangles_);
+            node_energy = DirksPierce2009::pseudoknot_energy(node, pRNA_, params_, is_inf);
             break;
 
         case LoopType::External: node_energy = functions_.external(node.children, pRNA_); break;

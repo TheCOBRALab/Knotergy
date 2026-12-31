@@ -192,14 +192,13 @@ int total(const std::string& sequence, const std::string& structure,
 // Energy that the program reports for a structure, in centicalories; INF when it is infinite.
 double compute(const std::string& sequence, const std::string& structure,
                const knotergy::rnastructure_param& rsp,
-               knotergy::PKFreeEnergyModel model = knotergy::PKFreeEnergyModel::efn2,
-               bool with_pk_dangles = false) {
+               knotergy::PKFreeEnergyModel model = knotergy::PKFreeEnergyModel::efn2) {
     const knotergy::ProcessedRNAEntry rna = process(sequence, structure);
     knotergy::LoopFactory factory(rna);
     const knotergy::AllParams params(
         {}, rsp, {},
         knotergy::PseudoknotParams::load_pk_param(pkp_file, knotergy::RoundMethod::None), model);
-    const knotergy::ComputeEnergy result(factory.get_root_node(), rna, params, with_pk_dangles);
+    const knotergy::ComputeEnergy result(factory.get_root_node(), rna, params);
     return result.getInfiniteEnergyFlag() ? INF : result.getEnergy() * 100;
 }
 
@@ -1020,11 +1019,6 @@ TEST(ComputeEnergy, PseudoknotsWithRNAstructureParameters) {
                 1e-6);
     EXPECT_NEAR(compute("66GGAAACCCAAACCUAAAGGG", "(.((...[[[...)))...]]]", rsp),
                 408 + 3 * -330 * 0.89 + 180 * 0.74, 1e-6);
-
-    // Their dangles only work with ViennaRNA's parameters
-    EXPECT_THROW((void) compute("GGGAAACCCAAACCCAAAGGG", structure, rsp,
-                                knotergy::PKFreeEnergyModel::efn2, true),
-                 knotergy::DetailedException);
 }
 
 TEST(ComputeEnergy, WhatRNAstructureForbidsIsInfinite) {

@@ -1,7 +1,5 @@
 #include "CoaxialStacking.hpp"
 
-#include "energy/dangles/DangleUtils.hpp"
-
 namespace knotergy {
 
 // applies to closing pair and first child

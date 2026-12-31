@@ -1,6 +1,5 @@
 #pragma once
 
-#include "energy/dangles/DangleUtils.hpp"
 #include "energy/vienna/ViennaFunctions.hpp"
 #include "io/parameters/AllParams.hpp"
 #include "loop_tree/LoopNode.hpp"
@@ -26,18 +25,11 @@ class DirksPierce2009 {
      * @param processed_rna The processed RNA entry with structural information.
      * @param params The energy parameters and which energy model to use.
      * @param is_inf Reference to a boolean flag indicating if the energy is infinite.
-     * @param pk_dangles Whether to include pseudoknot dangle energy contributions (default: false).
      * @return Total pseudoknot energy in centicalories.
      */
     [[nodiscard]] static double pseudoknot_energy(LoopNode& node,
                                                   const ProcessedRNAEntry& processed_rna,
-                                                  const AllParams& params, bool& is_inf,
-                                                  const bool pk_dangles = false);
-
-    [[nodiscard]] static DangleSet get_pk_dangle_set(
-        const LoopNode& node, const ProcessedRNAEntry& processed_rna,
-        const std::vector<PKBasePair*>& pk_base_pair_table, const vrna_md_param& vp,
-        const all_mod_params& mp);
+                                                  const AllParams& params, bool& is_inf);
 
    private:
     [[nodiscard]] static double get_pk_energy(LoopNode& node,
@@ -147,22 +139,6 @@ class DirksPierce2009 {
                                                     const knotergy::pk_param& pkp);
 
     [[nodiscard]] static double round_energy(double energy, RoundMethod round);
-
-    /**
-     * @brief Calculate dangling end energy for a loop node in a pseudoknot.
-     *
-     * @param node The loop node for which to calculate dangling end energy.
-     * @param processed_rna The processed RNA entry with structural information.
-     * @param vp ViennaRNA model parameters.
-     * @param mp Modified base parameters.
-     * @param pkp Pseudoknot parameters.
-     * @param is_inf A reference to a boolean indicating if the energy is infinite.
-     * @return Dangling end energy in centicalories.
-     */
-    [[nodiscard]] static double pk_dangling_energy(const LoopNode& node,
-                                                   const ProcessedRNAEntry& processed_rna,
-                                                   const vrna_md_param& vp,
-                                                   const all_mod_params& mp);
 };
 
 }  // namespace knotergy

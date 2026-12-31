@@ -11,6 +11,14 @@ namespace knotergy {
 
 enum class DangleModel;
 
+/// Adds two energies. INF, a loop that the parameters do not allow, stays INF.
+[[nodiscard]] inline constexpr int add_or_inf(int a, int b) {
+    if (a >= INF || b >= INF) {
+        return INF;
+    }
+    return a + b;
+}
+
 class EnergyFunctions {
    public:
     EnergyFunctions(const AllParams& params)
