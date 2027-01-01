@@ -16,8 +16,6 @@
 #include <memory>
 #include <string>
 
-namespace viennarna = thermorna::viennarna;
-
 namespace knotergy {
 
 namespace {

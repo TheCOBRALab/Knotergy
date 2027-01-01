@@ -1,8 +1,8 @@
-// Loading efn2's (RNAstructure's) parameter tables through ThermoRNA, from Knotergy's
+// Loading efn2's (RNAstructure's) parameter tables from
 // params/RNAstructure (one folder per parameter set).
 //
 // MatchesRNAstructureDataTables also compares them with an RNAstructure installation when
-// $DATAPATH (or $THERMORNA_RNASTRUCTURE_DATA) names its data_tables folder.
+// $DATAPATH (or $KNOTERGY_RNASTRUCTURE_DATA) names its data_tables folder.
 
 #include "test_utils.hpp"
 
@@ -14,12 +14,12 @@
 #include <string>
 #include <vector>
 
-namespace rs = thermorna::rnastructure;
+namespace rs = knotergy::rnastructure;
 
 namespace {
 
 std::string rnastructure_data() {
-    for (const char* name : {"THERMORNA_RNASTRUCTURE_DATA", "DATAPATH"}) {
+    for (const char* name : {"KNOTERGY_RNASTRUCTURE_DATA", "DATAPATH"}) {
         const char* value = std::getenv(name);
         if (value != nullptr && *value != '\0') return value;
     }

@@ -873,8 +873,8 @@ TEST(RNAstructureEnergies, MultibranchLoopsWithModifiedBases) {
     EXPECT_EQ(total("1GCGGACAAAAGUCC1GAGGA1AC1CAGCA", structure, rsp), -650);
 }
 
-// Nucleotides that are already encoded go straight to ThermoRNA's functions, which take the
-// codes of a loop instead of a sequence and positions, and from_rnastructure() converts the
+// Nucleotides that are already encoded go straight to external/RNAstructure's functions, which take
+// the codes of a loop instead of a sequence and positions, and from_rnastructure() converts the
 // result. Here a sequence is encoded once and used for every loop.
 TEST(RNAstructureEnergies, EncodedNucleotidesGiveTheSameEnergies) {
     using Element = rs::LoopElement;

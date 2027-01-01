@@ -12,8 +12,6 @@
 
 namespace knotergy {
 
-namespace rnastructure = thermorna::rnastructure;
-
 /// Folder with one sub-folder per RNAstructure parameter set (params/RNAstructure/turner2004,
 /// params/RNAstructure/m6A, params/RNAstructure/m1Ψ, ...). See its README.md.
 [[nodiscard]] inline std::string default_rnastructure_param_path() {

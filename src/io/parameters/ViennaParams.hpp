@@ -16,8 +16,6 @@
 #include <ViennaRNA/params/io.hpp>
 #include <ViennaRNA/utils/basic.hpp>
 
-namespace viennarna = thermorna::viennarna;
-
 namespace knotergy {
 
 [[nodiscard]] inline const std::string& cache_path() {

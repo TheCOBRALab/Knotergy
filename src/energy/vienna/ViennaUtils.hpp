@@ -11,8 +11,6 @@
 
 #include <tuple>
 
-namespace viennarna = thermorna::viennarna;
-
 namespace knotergy {
 /**
  * @brief Utility functions for ViennaRNA nucleotide encoding and pair type operations.

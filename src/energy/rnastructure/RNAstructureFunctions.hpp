@@ -22,11 +22,11 @@ namespace knotergy {
  * positions. Like ViennaFunctions, they return centicalories (hundredths of kcal/mol) and INF
  * for forbidden loops; RNAstructure's own tables are in tenths of kcal/mol.
  *
- * The loop energies themselves are calculated by ThermoRNA (RNAstructure/eval). Its functions
- * take the encoded nucleotides of a loop instead of a sequence and positions, like its ViennaRNA
+ * The loop energies themselves are calculated by external/RNAstructure/eval. Its functions
+ * take the encoded nucleotides of a loop instead of a sequence and positions, like ViennaRNA's
  * functions. The functions here encode the nucleotides the loop needs and pass them on. To
  * calculate energies from nucleotides that are already encoded (rsp.data.encode(), or
- * RNAstructureUtils::rnastructure_code()), call ThermoRNA's functions and convert the result
+ * RNAstructureUtils::rnastructure_code()), call those functions and convert the result
  * with RNAstructureUtils::from_rnastructure().
  */
 class RNAstructureFunctions {

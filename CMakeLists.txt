@@ -69,23 +69,6 @@ FetchContent_Declare(uni_algo
 fetch_dependency(uni_algo)
 
 
-# ----------------- ThermoRNA (ViennaRNA + RNAstructure) -----------------
-set(THERMORNA_VIENNARNA ON CACHE BOOL "" FORCE)
-# RNAstructure (efn2) parameter tables and energy functions, with any number of modified-base
-# alphabets.
-set(THERMORNA_RNASTRUCTURE ON CACHE BOOL "" FORCE)
-
-# set(FETCHCONTENT_SOURCE_DIR_THERMORNA
-#     "path/to/ThermoRNA" # Replace with the actual path to ThermoRNA for local development
-# )
-
-FetchContent_Declare(ThermoRNA
-    GIT_REPOSITORY https://github.com/TheCOBRALab/ThermoRNA.git
-    GIT_TAG        v0.2.3
-)
-
-fetch_dependency(ThermoRNA)
-
 message(STATUS "")
 message(STATUS "All external dependencies loaded successfully.")
 
@@ -181,19 +164,27 @@ file(GLOB_RECURSE KnotergySources
     ${CMAKE_CURRENT_SOURCE_DIR}/src/loop_tree/*.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/energy/*.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/utils/*.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/external/ViennaRNA/*.cpp
 )
 
-add_library(KnotergyLib ${KnotergySources})
+# RNAstructure's parameter loader and energy functions. No fused multiply-add, so that rounding is
+# the same on every platform (Clang fuses by default on Apple Silicon).
+file(GLOB_RECURSE RNAstructureSources ${CMAKE_CURRENT_SOURCE_DIR}/external/RNAstructure/*.cpp)
+set_source_files_properties(${RNAstructureSources} PROPERTIES COMPILE_OPTIONS -ffp-contract=off)
+
+add_library(KnotergyLib ${KnotergySources} ${RNAstructureSources})
 add_library(Knotergy::Knotergy ALIAS KnotergyLib)
 
-target_include_directories(KnotergyLib PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_include_directories(KnotergyLib PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/external
+)
 
 # ------------------------- Link Libraries -------------------------
 target_link_libraries(KnotergyLib
   PUBLIC
     nlohmann_json::nlohmann_json
     uni-algo::uni-algo
-    ThermoRNA::ThermoRNA
 )
 
 # The parameter files are looked up next to the sources or in <prefix>/share/knotergy

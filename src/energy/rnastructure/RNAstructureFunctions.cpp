@@ -273,7 +273,7 @@ int RNAstructureFunctions::coaxial_mismatch_energy(
     const rnastructure::Code n5d = code(i - 1);
     const rnastructure::Code n3d = code(j + 1);
 
-    // ThermoRNA has a function for the other helix after i-j and one for the other helix before it.
+    // RNAstructure/eval has a function for the other helix after i-j and one for the one before it.
     // They are the same lookup, from the point of view of the helix with the mismatch.
     return RNAstructureUtils::from_rnastructure(rnastructure::coaxial_stack_mismatch5_energy(
         i_code, j_code, other_i_code, other_j_code, n5d, n3d, rsp.data));

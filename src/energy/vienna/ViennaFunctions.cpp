@@ -7,8 +7,6 @@
 #include <ViennaRNA/sequences/alphabet.hpp>
 #include <ViennaRNA/utils/basic.hpp>
 
-namespace viennarna = thermorna::viennarna;
-
 namespace knotergy {
 
 // --------------------------------------------

@@ -111,3 +111,10 @@ src/energy/
 `dangles/` and `pseudoknots/` do not know which parameters were loaded. They ask `EnergyFunctions`,
 which is the only place that chooses between `vienna/` and `rnastructure/`. (`FoldingEnergy` chooses
 for itself, once, because it has to be fast.)
+
+### The external folder
+
+`external/ViennaRNA/` and `external/RNAstructure/` are the code taken from those two programs
+(ThermoRNA, before it was merged into Knotergy). They read the parameter files and calculate the
+energy of one loop from its encoded nucleotides. `energy/vienna/` and `energy/rnastructure/` call
+them with a sequence and positions. The format check does not cover them.
