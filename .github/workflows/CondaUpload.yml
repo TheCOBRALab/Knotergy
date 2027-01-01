@@ -24,14 +24,14 @@ jobs:
           - { os: macos-latest    , c_compiler: clang, cpp_compiler: clang++  }
           - { os: macos-15-intel  , c_compiler: clang, cpp_compiler: clang++  }
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v5
 
 # -------------------- Conda Installation --------------------
     - name: Set up Miniconda
-      uses: conda-incubator/setup-miniconda@v2
+      uses: conda-incubator/setup-miniconda@v4
       with:
         auto-update-conda: true
-        auto-activate-base: false
+        auto-activate: false
         miniconda-version: latest
         channels: conda-forge, defaults
         channel-priority: strict
@@ -106,14 +106,14 @@ jobs:
       # The parameter files are in folders such as "m1Ψ", and the code page of the runner has no Ψ
       PYTHONUTF8: "1"
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v5
 
 # -------------------- Conda Installation --------------------
     - name: Set up Miniconda
-      uses: conda-incubator/setup-miniconda@v2
+      uses: conda-incubator/setup-miniconda@v4
       with:
         auto-update-conda: true
-        auto-activate-base: false
+        auto-activate: false
         miniconda-version: latest
         channels: conda-forge, defaults
         channel-priority: strict
