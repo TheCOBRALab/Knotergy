@@ -5,7 +5,8 @@
 [![GitHub release](https://img.shields.io/github/v/release/TheCOBRALab/Knotergy)](https://github.com/TheCOBRALab/Knotergy/releases)
 
 Knotergy is a **C++ bioinformatics tool** for calculating the **Gibbs free energy (ΔG)** of RNA secondary structures, **including pseudoknots**.\
-For non-pseudoknotted motifs, it uses the [ViennaRNA](https://www.tbi.univie.ac.at/RNA/) library.
+For non-pseudoknotted motifs, it uses the energy functions of [ViennaRNA](https://www.tbi.univie.ac.at/RNA/), or the parameters and rules of [RNAstructure](https://rna.urmc.rochester.edu/RNAstructure.html)'s `efn2`.\
+Pseudoknots use the Dirks-Pierce model (DP09 parameters by default). Modified bases such as m6A and pseudouridine are supported.
 
 ## System Requirements
 
@@ -148,6 +149,9 @@ Show all available options:
 ### RNAstructure parameters
 
 ```bash
+# Use the default set, turner2004
+./build/Knotergy -s GGACAAAAGUCC -r "((((....))))" -EM RS
+
 # Use a parameter set from params/RNAstructure/
 ./build/Knotergy -s GGACAAAAGUCC -r "((((....))))" -P "./params/RNAstructure/turner2004"
 
@@ -165,7 +169,25 @@ Show all available options:
 
 # Write output to file
 ./build/Knotergy -i ./templates/sample_input.fa > output.txt
+
+# Evaluate the entries of a file with 4 threads
+./build/Knotergy -i ./templates/sample_input.fa -j 4
+
+# Show the energy of every loop, and of every band of a pseudoknot
+./build/Knotergy -i ./templates/sample_input.fa -v 2
 ```
+
+---
+
+### RNA written with T
+
+```bash
+./build/Knotergy -s GG6CTTCGGTCC -r "((((....))))" -m --convertTtoU
+```
+
+Use `--convertTtoU` if the sequences of your RNA have T instead of U. Without it, T still pairs like U, but
+ViennaRNA's special hairpins (e.g. `CUUCGG`) and the modified base parameters are written with U, so they
+are not found and the energy differs. RNAstructure's parameters read T as U by themselves.
 
 ---
 
@@ -204,8 +226,13 @@ Without `-e`, no rounding is applied. Using `-e` without a value selects Banker'
 - `-V`, `--version`  
   Print version information and exit
 
-- `-v`, `--verbose`  
-  Enable detailed output, including per-motif energy breakdown
+- `-v`, `--verbose [0-2]`  
+  Show the energy of every loop (`1`, the same as `-v` without a value). `2` also shows the bands of every
+  pseudoknot. (default: `0`)
+
+- `-j`, `--jobs <n>`  
+  Evaluate the entries of an input file with `n` threads (default: `1`). Needs OpenMP when Knotergy is
+  built. With `-v`, the entries are evaluated one by one.
 
 - `--show-input`
   Shows input sequence and structure in output
@@ -226,18 +253,27 @@ Without `-e`, no rounding is applied. Using `-e` without a value selects Banker'
 - `-i`, `--input`  
   Input file in FASTA format (see `templates/sample_input.fa`)
 
+- `--convertTtoU`, `--convertUtoT`  
+  Convert T to U, or U to T, in every input sequence (see [RNA written with T](#rna-written-with-t))
+
 ---
 
 ### ⚙️ Parameter files
 
 - `-P`, `--paramFile`  
   ViennaRNA parameter file, or the folder of an RNAstructure set
+  (default: `params/ViennaRNA/rna_DirksPierce09.par`, or `params/RNAstructure/turner2004` with `-EM RS`)
+
+- `-EM`, `--EnergyModel <VR|RS>`  
+  Energy model for everything but pseudoknots: ViennaRNA (`VR`, default) or RNAstructure (`RS`). Not
+  needed with `-P`, where a file means ViennaRNA and a folder RNAstructure.
 
 - `-k`, `--pk-paramFile`  
-  Pseudoknot parameter file
+  Pseudoknot parameter file (default: `params/pseudo/rna_pk_DirksPierce09.json`)
 
 - `-m`, `--mod-params`  
-  Modified base parameters of the same type as `-P` (ViennaRNA: file(s) or directory; RNAstructure: folder(s) of a set)
+  Modified base parameters of the same type as `-P` (ViennaRNA: file(s) or directory; RNAstructure: folder(s) of a set).
+  Without a value, all modified bases that come with Knotergy.
 
 ---
 
@@ -256,18 +292,22 @@ Without `-e`, no rounding is applied. Using `-e` without a value selects Banker'
 - `-T`, `--temp`  
   Calculate energies at set temperature (default 37°C)
 
+- `--salt`  
+  Salt concentration in mol/L (default: `1.021`). ViennaRNA's model only: it does not change energies with
+  RNAstructure parameters.
+
 ---
 
 ## Using Knotergy in a folding program
 
-Knotergy can supply the loop energies of a program that predicts structures
-([HFold](https://github.com/TheCOBRALab/HFold) does this). In that program's `CMakeLists.txt`:
+Knotergy can supply the loop energies of a program that predicts structures. In that program's
+`CMakeLists.txt`:
 
 ```cmake
 include(FetchContent)
 FetchContent_Declare(Knotergy
     GIT_REPOSITORY https://github.com/TheCOBRALab/Knotergy.git
-    GIT_TAG        main
+    GIT_TAG        main  # better: the tag of a release, v0.4.0 or later
 )
 FetchContent_MakeAvailable(Knotergy)
 target_link_libraries(MyProgram PRIVATE Knotergy::Knotergy)
@@ -287,6 +327,10 @@ if (energy.can_pair(i, j)) e = energy.hairpin(i, j);  // positions are 0-based
 ```
 
 `src/energy/FoldingEnergy.hpp` describes its functions.
+
+Two limits for sequences with modified bases and ViennaRNA's parameters: `can_pair()` goes by the
+unmodified base, not by the `pairing_partners` in the JSON files, and folding can take several times
+longer than for an unmodified sequence.
 
 
 ## Benchmark data

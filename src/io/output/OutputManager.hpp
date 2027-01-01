@@ -13,7 +13,7 @@ namespace knotergy {
 
 class OutputManager {
    public:
-    static constexpr std::string_view version() { return "0.4.0-dev"; }
+    static constexpr std::string_view version() { return "0.4.0"; }
 
     static void print_banner() {
         std::cout << R"(                                    

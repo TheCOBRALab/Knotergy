@@ -220,7 +220,11 @@ ParseStatus CLIArgs::parse(int argc, char** argv, CLIArgs& out) {
             if (model == "DP09") {
                 out.pk_energy_model = PKEnergyModel::DP09;
             } else if (model == "SK") {
-                out.pk_energy_model = PKEnergyModel::Hajdin;
+                // Nothing calculates with this model yet, and DP09 would be used without a word.
+                // Once there is one, replace the error by this line:
+                // out.pk_energy_model = PKEnergyModel::Hajdin;
+                std::cerr << ERROR << " Pseudoknot model SK is not implemented yet. Use DP09.\n";
+                return ParseStatus::ExitFailure;
             } else {
                 std::cerr << ERROR << " Unknown pseudoknot model: " << model << '\n';
                 return ParseStatus::ExitFailure;
