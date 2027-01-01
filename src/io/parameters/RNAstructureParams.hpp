@@ -27,7 +27,7 @@ inline constexpr const char* kDefaultRNAstructureSet = "turner2004";
  * @p set is the name of a folder in default_rnastructure_param_path() ("turner2004", "dna",
  * "dmem", "m6A", "Ψ", "m1Ψ", "Ψ_full", "m1Ψ_full", or one you added), RNAstructure's name for
  * it (efn2 --alphabet: "rna", "PSU", "1", ...), or a path to a folder. A name containing '/'
- * is always a path.
+ * (or '\\' on Windows) is always a path.
  */
 [[nodiscard]] std::string resolve_rnastructure_set(const std::string& set);
 

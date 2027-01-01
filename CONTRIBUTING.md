@@ -76,6 +76,16 @@ By using the correct type (`std::size_t`) for indexing:
 > **Project Convention:** In Knotergy, `std::size_t` must be used for values representing indices. This makes intent clear and helps prevent bugs caused by using incorrect value types.
 
 
+## Windows
+
+Knotergy also has to work on Windows, which CI builds with Visual Studio. What to keep in mind:
+
+* **Open files with `FileUtils::open_input()` and `open_output()`**, not with `std::ifstream(path)`. Paths are UTF-8,
+  and Windows would read them in another encoding. It would not find `params/RNAstructure/m1Ψ`, for example.
+* **No POSIX functions** (`unistd.h`, `dirent.h`, `mkdir()`, ...). `FileUtils` has what is needed.
+* **OpenMP loops need a signed index** (`std::ptrdiff_t`), because Visual Studio has OpenMP 2.0. This is the one
+  exception to the `std::size_t` indexing rule above.
+
 ## How the program flows
 
 main.cpp -> pipeline -> preprocessing -> loop_tree -> energy

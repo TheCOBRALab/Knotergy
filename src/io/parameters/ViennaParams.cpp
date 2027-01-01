@@ -5,10 +5,7 @@
 #include <ViennaRNA/model.hpp>
 #include <ViennaRNA/params/basic.hpp>
 #include <ViennaRNA/params/io.hpp>
-#include <sys/stat.h>
-#include <sys/types.h>
 
-#include <cerrno>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
@@ -36,7 +33,7 @@ bool load_param_cache(const std::string& cachePath, const int expectedDangle,
                       const double expectedTemperature, const double expectedSalt,
                       std::uint64_t expectedSourceMtime, vrna_md_param& out) {
     // Read and validate cache file
-    std::ifstream in(cachePath, std::ios::binary);
+    std::ifstream in = FileUtils::open_input(cachePath, std::ios::binary);
     if (!in) return false;
 
     // Read header from cache file
@@ -87,11 +84,11 @@ void save_param_cache(const std::string& cachePath, const int dangle, const doub
     if (slash != std::string::npos) {
         std::string dir = cachePath.substr(0, slash);
         if (!dir.empty() && !FileUtils::is_directory(dir)) {
-            ::mkdir(dir.c_str(), 0755);
+            FileUtils::create_directory(dir);
         }
     }
 
-    std::ofstream out(cachePath, std::ios::binary | std::ios::trunc);
+    std::ofstream out = FileUtils::open_output(cachePath, std::ios::binary);
     if (!out) return;
 
     ParamCacheHeader hdr{};
@@ -166,7 +163,7 @@ vrna_md_param ViennaParams::load_energy_parameters(const std::string& paramFile,
             "Default RNA parameter file not found, falling back to built-in Turner 2004 "
             "parameters.");
         source_kind = SourceKind::BuiltinRNA;
-        cache_key = "builtin:rna_Turner2004";
+        cache_key = "builtin_rna_Turner2004";
 
         source_info.status = ParamStatus::Fallback;
         source_info.resolved_name = "Turner 2004";

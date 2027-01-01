@@ -93,7 +93,7 @@ std::vector<modified_base_param> ModParams::load_modified_energy_parameters(
 }
 
 json ModParams::read_json(const std::string& file) {
-    std::ifstream f(file);
+    std::ifstream f = FileUtils::open_input(file);
     if (!f.is_open()) {
         THROW_ERROR("Unable to open modified base parameter file: " + file);
     }

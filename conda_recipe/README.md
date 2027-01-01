@@ -1,4 +1,4 @@
-(Works on linux and macOS)
+(Works on Linux, macOS and Windows)
 
 ## Install build tools
 
@@ -13,6 +13,13 @@
 - Run `conda install --use-local knotergy` to install (case sensitive)
 - Run `Knotergy --help` to insure it installed properly (case sensitive)
 
+### Windows
+
+- Install Visual Studio 2022 or its Build Tools, with "Desktop development with C++". conda-build looks for this
+  version (`conda_build_config.yaml`). A newer Visual Studio needs the component "MSVC v143" in addition
+- Use the Anaconda Prompt, and run `set PYTHONUTF8=1` first: some parameter folders have a Ψ in their names
+- The package is built by `bld.bat` instead of `build.sh`
+
 If you want to uninstall the package, run `conda remove Knotergy` & `conda build purge`
 
 ## Automated Package Upload
@@ -20,6 +27,8 @@ If you want to uninstall the package, run `conda remove Knotergy` & `conda build
 ### How to upload
 
 - Update the version number in meta.yaml
+- To try it first: on GitHub, go to Actions -> Conda Build & Upload -> Run workflow, and uncheck "Upload". This builds
+  and tests the packages of every platform and uploads nothing
 - Draft a new release on github
 
 ### Update key (Expires on: 2027/06/09)

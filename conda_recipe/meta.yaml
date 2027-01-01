@@ -13,8 +13,9 @@ requirements:
     - {{ compiler('c') }}
     - {{ compiler('cxx') }}
     - cmake >=3.15
-    - make
-    - pkg-config
+    - make        # [not win]
+    - ninja       # [win]
+    - pkg-config  # [not win]
     - git
 
   host:
@@ -29,6 +30,7 @@ test:
   commands:
     - Knotergy --help
     - Knotergy -s "AAAPUUU" -r "(.....)" -m
+    - Knotergy -s "GGACAAAAGPCC" -r "((((....))))" -EM RS -m
 
 about:
   home: https://github.com/TheCOBRALab/Knotergy

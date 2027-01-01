@@ -48,7 +48,7 @@ std::vector<RNAEntry> RNAInputManager::get_all_inputs(const std::string& input_f
         THROW_ERROR("Input file not found: " + file);
     }
 
-    std::ifstream in(file);
+    std::ifstream in = FileUtils::open_input(file);
     if (!in.is_open()) {
         THROW_ERROR("Unable to open file: " + file);
     }

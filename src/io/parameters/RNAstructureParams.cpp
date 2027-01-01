@@ -4,6 +4,7 @@
 #include "utils/common.hpp"
 
 #include <RNAstructure/constants.hpp>
+#include <RNAstructure/detail/files.hpp>
 #include <RNAstructure/error.hpp>
 #include <RNAstructure/params/parameter_set.hpp>
 
@@ -16,7 +17,9 @@ namespace knotergy {
 
 namespace {
 
-bool is_path(const std::string& set) { return set.find('/') != std::string::npos; }
+bool is_path(const std::string& set) {
+    return set.find_first_of(rnastructure::detail::kPathSeparators) != std::string::npos;
+}
 
 // pseudconst.dat is in RNAstructure's data_tables, and in params/RNAstructure/pseudoknot.
 std::string pseudoknot_folder(const std::string& data_directory) {

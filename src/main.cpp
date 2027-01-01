@@ -7,9 +7,11 @@
 #include "loop_tree/LoopFactory.hpp"
 #include "preprocessing/ProcessedRNAEntry.hpp"
 #include "preprocessing/RNAEntry.hpp"
+#include "utils/WindowsConsole.hpp"
 #include "utils/common.hpp"
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdio>
 #include <cstdlib>
 #include <exception>
@@ -87,8 +89,12 @@ int run_knotergy(const knotergy::CLIArgs& args) {
         std::cout << "Running in parallel with " << jobs << " threads\n";
         std::vector<EnergyResult> results(inputs.size());
 
+        // Visual Studio has OpenMP 2.0, where the index of a parallel loop has to be signed.
+        const std::ptrdiff_t input_count = static_cast<std::ptrdiff_t>(inputs.size());
+
 #pragma omp parallel for num_threads(jobs) schedule(dynamic, 32)
-        for (std::size_t i = 0; i < inputs.size(); ++i) {
+        for (std::ptrdiff_t signed_i = 0; signed_i < input_count; ++signed_i) {
+            const std::size_t i = static_cast<std::size_t>(signed_i);
             try {
                 results[i] = evaluate_entry(inputs[i], args, params);
             } catch (...) {
@@ -118,6 +124,9 @@ int run_knotergy(const knotergy::CLIArgs& args) {
 }  // namespace
 
 int main(int argc, char** argv) {
+#ifdef _WIN32
+    const knotergy::WindowsConsole console(argc, argv);
+#endif
     const bool verbose = knotergy::has_verbose_flag(argc, argv);
 
     try {

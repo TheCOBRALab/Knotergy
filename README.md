@@ -14,11 +14,20 @@ Pseudoknots use the Dirks-Pierce model (DP09 parameters by default). Modified ba
 
 - **Linux (64-bit)**
 - **macOS (64-bit)**
+- **Windows 10 or 11 (64-bit)**
 
 ## Install Knotergy via Conda
 
-```
+### Linux and macOS
+
+```bash
 conda install cobralab::knotergy
+conda activate
+```
+
+### Windows
+```shell
+conda install -c conda-forge cobralab::knotergy
 conda activate
 ```
 
@@ -27,6 +36,8 @@ conda activate
 ### Software Requirements
 
 - **CMake** ≥ 3.15
+- **Windows:** [Visual Studio](https://visualstudio.microsoft.com/downloads/) 2022 or newer, or its Build Tools, with
+  "Desktop development with C++"
 
 ---
 
@@ -57,6 +68,14 @@ Install [Homebrew](https://brew.sh/) first, then:
 brew install cmake
 ```
 
+### Windows
+
+Visual Studio comes with CMake, in its "Developer PowerShell". To have it in every terminal:
+
+```powershell
+winget install Kitware.CMake
+```
+
 ---
 
 ## 2. Download & Build Knotergy
@@ -79,7 +98,9 @@ cd Knotergy-main
 ### Build
 
 ```bash
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release; cmake --build build --parallel
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel # Mac/Linux
+cmake --build build --config Release --parallel # Windows
 ```
 
 **Build Types:**
@@ -88,11 +109,23 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release; cmake --build build --parallel
 - **Debug:** Slower but catches hard to spot bugs (e.g. overflow)
 - **Strict:** Same as Debug, but treats warnings as errors
 
+**Mac/Linux**
+
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release; cmake --build build --parallel
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug; cmake --build build --parallel
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Strict; cmake --build build --parallel
 ```
+
+**Windows (PowerShell)**
+
+```powershell
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release; cmake --build build --config Release --parallel
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug; cmake --build build --config Debug --parallel
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Strict; cmake --build build --config Debug --parallel
+```
+
+On Windows, the program is `.\build\Release\Knotergy.exe`, or `.\build\Debug\Knotergy.exe` for Debug and Strict.
 
 **Build, Style, Test (one liner):**
 

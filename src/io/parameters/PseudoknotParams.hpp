@@ -197,7 +197,7 @@ class PseudoknotParams {
      */
     [[nodiscard]] static pk_param parse_pk_json(const std::string& jsonFile,
                                                 RoundMethod round_method = RoundMethod::None) {
-        std::ifstream f(jsonFile);
+        std::ifstream f = FileUtils::open_input(jsonFile);
         if (!f.is_open()) {
             THROW_ERROR("Unable to open pseudoknot parameter file: " + jsonFile);
         }

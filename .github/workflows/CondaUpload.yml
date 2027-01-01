@@ -2,6 +2,11 @@ name: Conda Build & Upload
 
 on:
   workflow_dispatch:
+    inputs:
+      upload:
+        description: Upload the packages to anaconda.org (off = only build and test them)
+        type: boolean
+        default: true
   release: { types: [published] }
 
 jobs:
@@ -61,7 +66,7 @@ jobs:
         conda build ./conda_recipe --croot "$CONDA_BLD_PATH"
 
     - name: Upload Package to Anaconda
-      if: success()
+      if: github.event_name == 'release' || inputs.upload
       env:
         ANACONDA_API_TOKEN: ${{ secrets.ANACONDA_API_TOKEN }}
       run: |
@@ -78,6 +83,7 @@ jobs:
 
 
     - name: Install just-uploaded Knotergy
+      if: github.event_name == 'release' || inputs.upload
       run: |
         conda run -n base conda install --yes cobralab::knotergy=${KNOTERGY_VERSION} \
           --override-channels \
@@ -86,4 +92,58 @@ jobs:
 
         conda run -n base Knotergy --version
         conda run -n base Knotergy -s "AAAUUUU" -r "(.....)"
-  
+
+  # Windows has a job of its own: another shell, other paths, and a fixed Visual Studio.
+  build-windows:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'v')
+    # The newest image with Visual Studio 2022, which conda-forge's compiler package looks for (see
+    # conda_recipe/conda_build_config.yaml). windows-latest only has Visual Studio 2026.
+    runs-on: windows-2022
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      # The parameter files are in folders such as "m1Ψ", and the code page of the runner has no Ψ
+      PYTHONUTF8: "1"
+    steps:
+    - uses: actions/checkout@v4
+
+# -------------------- Conda Installation --------------------
+    - name: Set up Miniconda
+      uses: conda-incubator/setup-miniconda@v2
+      with:
+        auto-update-conda: true
+        auto-activate-base: false
+        miniconda-version: latest
+        channels: conda-forge, defaults
+        channel-priority: strict
+        architecture: x64
+
+    - name: Install conda-build & anaconda-client
+      env:
+        CONDA_PLUGINS_USE_SHARDED_REPODATA: "false"
+      run: conda install -n base -y conda-build anaconda-client
+
+# -------------------- Build --------------------
+    - name: Build Conda Package
+      run: conda build ./conda_recipe --croot C:\bld
+
+    - name: Upload Package to Anaconda
+      if: github.event_name == 'release' || inputs.upload
+      env:
+        ANACONDA_API_TOKEN: ${{ secrets.ANACONDA_API_TOKEN }}
+      run: |
+        $package = (Get-ChildItem C:\bld\win-64 -Filter knotergy-*).FullName
+        echo "Built package: $package"
+        conda run -n base anaconda -t $env:ANACONDA_API_TOKEN upload --user COBRALab --label main --force $package
+
+    - name: Install just-uploaded Knotergy
+      if: github.event_name == 'release' || inputs.upload
+      run: |
+        $version = (Select-String -Path conda_recipe/meta.yaml -Pattern 'version: "(.+)"').Matches[0].Groups[1].Value
+        conda install -n base --yes "cobralab::knotergy=$version" --override-channels -c cobralab -c conda-forge
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+        conda run -n base --no-capture-output Knotergy --version
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        conda run -n base --no-capture-output Knotergy -s "AAAUUUU" -r "(.....)"

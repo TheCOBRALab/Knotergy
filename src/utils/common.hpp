@@ -2,12 +2,7 @@
 
 #include "io/output/colors.hpp"
 
-#include <sys/stat.h>
-
-#include <dirent.h>
-
 #include <atomic>
-#include <cerrno>
 #include <cstddef>
 #include <cstring>
 #include <iostream>

@@ -1,0 +1,6 @@
+# Windows: Visual Studio 2022, which conda-forge builds its packages with. Older versions of
+# conda-build choose 2017 by themselves. Linux and macOS keep conda-build's choice.
+c_compiler:    # [win]
+  - vs2022     # [win]
+cxx_compiler:  # [win]
+  - vs2022     # [win]

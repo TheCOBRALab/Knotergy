@@ -1,7 +1,12 @@
 #pragma once
 
+#ifdef _WIN32
+#include <io.h>
+#else
 #include <unistd.h>
+#endif
 
+#include <cstdio>
 #include <cstdlib>
 #include <string>
 
@@ -40,7 +45,11 @@ inline static bool should_use_color() {
         return false;
     }
 
+#ifdef _WIN32
+    return _isatty(_fileno(stdout)) != 0;
+#else
     return isatty(STDOUT_FILENO);
+#endif
 }
 
 }  // namespace knotergy

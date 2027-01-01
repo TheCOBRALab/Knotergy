@@ -16,7 +16,7 @@ add_executable(${TEST_TARGET} ${SOURCES})
 # These redo some of RNAstructure's arithmetic, so they follow the rule of external/RNAstructure: no
 # fused multiply-add.
 set_source_files_properties(tests/test_rnastructure.cpp tests/test_rnastructure_eval.cpp
-    PROPERTIES COMPILE_OPTIONS -ffp-contract=off)
+    PROPERTIES COMPILE_OPTIONS ${KNOTERGY_NO_FMA})
 
 target_link_libraries(${TEST_TARGET} PUBLIC
     gtest_main
@@ -24,8 +24,8 @@ target_link_libraries(${TEST_TARGET} PUBLIC
 )
 target_include_directories(${TEST_TARGET} PRIVATE ${CMAKE_SOURCE_DIR}/src)
 
-# Conditionally apply sanitizers if in Debug mode
-if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+# Conditionally apply sanitizers if in Debug mode (there are none for Windows)
+if(CMAKE_BUILD_TYPE STREQUAL "Debug" AND NOT WIN32)
     message(STATUS "Debug build detected in test target, enabling sanitizers")
     target_compile_options(${TEST_TARGET} PRIVATE        
         -fsanitize=address,undefined
@@ -42,6 +42,13 @@ gtest_discover_tests(${TEST_TARGET}
     DISCOVERY_MODE PRE_TEST
     EXTRA_ARGS --gtest_color=yes
 )
+
+# The program itself, as it is started from a terminal. The Ψ is for Windows, where the arguments of
+# main() are not UTF-8 (see WindowsConsole.hpp).
+add_test(NAME Program.FolderNameWithPsi
+    COMMAND Knotergy -s GGACAAAAGUCC -r "((((....))))" -P "${CMAKE_SOURCE_DIR}/params/RNAstructure/Ψ")
+add_test(NAME Program.ParallelJobs
+    COMMAND Knotergy -i "${CMAKE_SOURCE_DIR}/templates/sample_input.fa" -j 2)
 
 # Bit-for-bit comparison of the parameter loader with RNAstructure's own (see
 # tools/rnastructure_parity). Only built when it is given an RNAstructure source tree.

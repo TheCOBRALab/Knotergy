@@ -3,10 +3,6 @@
 #include "preprocessing/RNAEntry.hpp"
 #include "utils/common.hpp"
 
-#include <sys/stat.h>
-
-#include <dirent.h>
-
 #include <cstdint>
 #include <fstream>
 #include <string>
@@ -18,10 +14,15 @@ namespace knotergy {
  * @brief Utility functions for file system operations.
  *
  * Provides cross-platform file system operations without relying on C++17 filesystem
- * (which is not fully supported in older macOS Conda packages).
+ * (which is not fully supported in older macOS Conda packages). Windows is the exception: it has
+ * no POSIX functions, and its Visual Studio has always had std::filesystem.
  *
  * If you manage to get filesystem to compile in conda on older macOS versions,
  * consider replacing this with std::filesystem.
+ *
+ * On Windows a path is UTF-8, and '\\' separates folders as well as '/'. Open files with
+ * open_input() and open_output(): std::ifstream(path) reads the path in the system's code page
+ * there, which does not find "params/RNAstructure/m1Ψ".
  */
 class FileUtils {
    public:
@@ -53,6 +54,34 @@ class FileUtils {
      * @return True if the path is a directory.
      */
     [[nodiscard]] static bool is_directory(const std::string& name);
+
+    /**
+     * @brief Create a directory. Its parent has to exist.
+     *
+     * @param path Directory to create.
+     * @return True if it was created.
+     */
+    static bool create_directory(const std::string& path);
+
+    /**
+     * @brief Open a file for reading.
+     *
+     * @param path Path to the file.
+     * @param mode std::ios::binary for a file that is not text.
+     * @return The stream. Test it as usual: it is false when the file could not be opened.
+     */
+    [[nodiscard]] static std::ifstream open_input(const std::string& path,
+                                                  std::ios::openmode mode = std::ios::in);
+
+    /**
+     * @brief Open a file for writing. What it contained before is deleted.
+     *
+     * @param path Path to the file.
+     * @param mode std::ios::binary for a file that is not text.
+     * @return The stream. Test it as usual: it is false when the file could not be opened.
+     */
+    [[nodiscard]] static std::ofstream open_output(const std::string& path,
+                                                   std::ios::openmode mode = std::ios::out);
 
     /**
      * @brief Get the modification time of a file as a uint64_t timestamp.
