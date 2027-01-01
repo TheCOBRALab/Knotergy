@@ -110,10 +110,13 @@ int both_sides_energy(const std::vector<Step>& loop, std::size_t sequence_size,
 
 // Calculates the lowest energy of a loop. Gets the energy of potentially contributing dangles
 // and coaxial stacking. These are filled in "StackingOptions" objects.
-std::vector<StackingOptions> find_options(const std::vector<Step>& loop, bool is_circle,
+std::vector<StackingOptions> find_options(const std::vector<Step>& loop, bool is_external,
                                           bool coaxial, const HelixEnergies& energies) {
     const std::size_t size = loop.size();
     std::vector<StackingOptions> options(size);
+
+    // A multibranch loop can loop around from its last step to its first. An external loop cannot.
+    const bool can_loop_around = !is_external;
 
     for (std::size_t k = 0; k < size; ++k) {
         const Step& helix = loop[k];
@@ -124,11 +127,11 @@ std::vector<StackingOptions> find_options(const std::vector<Step>& loop, bool is
         // e.g. before(1, Step::Type::Unpaired) returns a pointer to the step before
         // this one if it is unpaired.
         const auto before = [&](std::size_t distance, Step::Type type) -> const Step* {
-            if (distance > k && !(is_circle && distance < size)) return nullptr;
+            if (distance > k && !(can_loop_around && distance < size)) return nullptr;
             const Step& step = loop[(k + size - distance) % size];
             return step.type == type ? &step : nullptr;
         };
-        const bool has_next = k + 1 < size || is_circle;
+        const bool has_next = k + 1 < size || can_loop_around;
         const bool unpaired_after = has_next && loop[(k + 1) % size].type == Step::Type::Unpaired;
         const bool unpaired_before = before(1, Step::Type::Unpaired) != nullptr;
 
@@ -192,18 +195,18 @@ int lowest_energy_from(std::size_t start, const std::vector<StackingOptions>& op
 
 // Dangle models 1 and 4: the best way to stack, using every helix end and every nucleotide at most
 // once. With 1, only unpaired nucleotides stack (coaxial = false).
-int lowest_stacking_energy(const std::vector<Step>& loop, bool is_circle, bool coaxial,
+int lowest_stacking_energy(const std::vector<Step>& loop, bool is_external, bool coaxial,
                            const HelixEnergies& energies) {
-    const std::vector<StackingOptions> options = find_options(loop, is_circle, coaxial, energies);
+    const std::vector<StackingOptions> options = find_options(loop, is_external, coaxial, energies);
 
-    // An external loop starts at its first step. A multibranch loop is a circle that can start
-    // anywhere, but an option is missed if the start (|) splits it. The longest option is 4 steps,
-    // so at worst the first 3 starts split it and the 4th does not:
+    // An external loop starts at its first step. A multibranch loop can start anywhere, but an
+    // option is missed if the start (|) splits it. The longest option is 4 steps, so at worst the
+    // first 3 starts split it and the 4th does not:
     //   start 0: nucleotide | helix, nucleotide, helix
     //   start 1: nucleotide, helix | nucleotide, helix
     //   start 2: nucleotide, helix, nucleotide | helix
     //   start 3: nucleotide, helix, nucleotide, helix |
-    const std::size_t starts = is_circle ? 4 : 1;
+    const std::size_t starts = is_external ? 1 : 4;
     int lowest = 0;
     for (std::size_t start = 0; start < starts; ++start) {
         lowest = std::min(lowest, lowest_energy_from(start, options));
@@ -212,15 +215,15 @@ int lowest_stacking_energy(const std::vector<Step>& loop, bool is_circle, bool c
 }
 
 // To add a dangle model: DangleModel.hpp, here, and the numbers that CLIArgs::validate() allows
-int stacking_energy(const std::vector<Step>& loop, bool is_circle, std::size_t sequence_size,
+int stacking_energy(const std::vector<Step>& loop, bool is_external, std::size_t sequence_size,
                     DangleModel dangles, const HelixEnergies& energies) {
     switch (dangles) {
         case DangleModel::D0: return 0;
         case DangleModel::D1:
         case DangleModel::D3:  // only external loops, where RNAeval has no coaxial stacking
-            return lowest_stacking_energy(loop, is_circle, false, energies);
+            return lowest_stacking_energy(loop, is_external, false, energies);
         case DangleModel::D2: return both_sides_energy(loop, sequence_size, energies);
-        case DangleModel::D4: return lowest_stacking_energy(loop, is_circle, true, energies);
+        case DangleModel::D4: return lowest_stacking_energy(loop, is_external, true, energies);
     }
     THROW_ERROR("Invalid dangle model: " + std::to_string(static_cast<int>(dangles)));
 }
@@ -229,29 +232,27 @@ int stacking_energy(const std::vector<Step>& loop, bool is_circle, std::size_t s
 
 int DangleEnergy::external(const std::vector<LoopNode*>& children, const ProcessedRNAEntry& pRNA,
                            DangleModel dangles, const EnergyFunctions& functions) {
-    const bool is_circle = false;
     const bool is_external = true;
     const std::size_t sequence_size = pRNA.get_sequence().size();
 
     const std::vector<Step> loop = walk(children, 0, sequence_size);
     const HelixEnergies energies(functions, pRNA, is_external);
-    return stacking_energy(loop, is_circle, sequence_size, dangles, energies);
+    return stacking_energy(loop, is_external, sequence_size, dangles, energies);
 }
 
 int DangleEnergy::multibranch(const LoopNode& node, const ProcessedRNAEntry& pRNA,
                               DangleModel dangles, const EnergyFunctions& functions) {
     if (dangles == DangleModel::D3) return RNAevalDangle3::multibranch(node, pRNA, functions);
 
-    const bool is_circle = true;
     const bool is_external = false;
     const bool is_closing = true;
     const std::size_t sequence_size = pRNA.get_sequence().size();
 
     std::vector<Step> loop = walk(node.children, node.begin + 1, node.end);
-    // The loop is a circle, so it does not matter that the closing pair comes last
+    // A multibranch loop can start anywhere, so it does not matter that the closing pair comes last
     loop.push_back({Step::Type::Helix, node.begin, node.end, is_closing});
     const HelixEnergies energies(functions, pRNA, is_external);
-    return stacking_energy(loop, is_circle, sequence_size, dangles, energies);
+    return stacking_energy(loop, is_external, sequence_size, dangles, energies);
 }
 
 }  // namespace knotergy
