@@ -64,3 +64,12 @@ inline static double get_energy(std::string sequence, std::string structure,
     const int round = 0;
     return get_energy(sequence, structure, dangle, round, param_file);
 }
+
+// Knotergy's view of a sequence: the unmodified sequence plus the modified symbols.
+inline knotergy::ProcessedRNAEntry process(const std::string& sequence,
+                                           const std::string& structure) {
+    std::vector<knotergy::modified_base_param> json_params =
+        knotergy::ModParams::load_modified_energy_parameters(mod_folder);
+    const knotergy::all_mod_params mp{json_params};
+    return knotergy::RNAProcessor::process_rna(knotergy::RNAEntry("test", sequence, structure), mp);
+}

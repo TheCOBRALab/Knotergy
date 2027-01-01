@@ -1,4 +1,4 @@
-#include "test_utils.hpp"
+#include "helpers/energy.hpp"
 
 #include <string>
 #include <vector>

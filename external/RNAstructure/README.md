@@ -134,7 +134,7 @@ int exterior = rs::exterior_energy({Element::helix(s[0], s[27], s[1], s[26])}, d
   initiation (`data.misc().init`).
 
 The sum over the loops of a structure without pseudoknots is efn2's total energy. `efn2()` in
-`test/tests/test_rnastructure_eval.cpp` does this for a dot-bracket structure, and shows how to
+`test/tests/external/test_rnastructure_eval.cpp` does this for a dot-bracket structure, and shows how to
 gather each function's arguments from an encoded sequence.
 
 ### Exterior and multibranch loops, stem by stem
@@ -205,8 +205,8 @@ RNAstructure) the `.dh` tables are read and every value is recomputed with RNAst
 arithmetic (`dG_T`/`Tscale`). `PseudoknotConstants::read(folder)` reads `pseudconst.dat`, the
 penalties efn2 uses for pseudoknotted structures.
 
-`tools/rnastructure_parity` compares every entry against RNAstructure's own loader. For
-RNAstructure 6.6 all shipped alphabets at 37 °C and `rna` between 273.15 K and 400 K are
+Every entry was compared with RNAstructure's own loader (with `tools/rnastructure_parity` of
+ThermoRNA, where this code comes from). For RNAstructure 6.6 all shipped alphabets at 37 °C and `rna` between 273.15 K and 400 K are
 identical, and alphabets without `.dh` files are refused at other temperatures, like efn2 does.
 
 RNAstructure reads some malformed input leniently, and those cases are reproduced (and reported
@@ -259,8 +259,5 @@ modification alphabet 1-2 ms.
 
 ## Tests
 
-The tests use the sets in `params/RNAstructure`. The energy functions are compared with what
-`efn2 -w` prints for each loop of about 170 structures. With
-`-DKNOTERGY_RNASTRUCTURE_SOURCE=/path/to/RNAstructure` (its source tree), `RNAstructureParity`
-also compares every table entry with RNAstructure's own loader (see
-`tools/rnastructure_parity`).
+The tests (`test/tests/external/test_rnastructure_*.cpp`) use the sets in `params/RNAstructure`. The
+energy functions are compared with what `efn2 -w` prints for each loop of about 170 structures.

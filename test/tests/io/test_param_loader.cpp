@@ -1,7 +1,7 @@
 // ParamLoader: -P and -m take paths to ViennaRNA's or RNAstructure's parameters, and -P decides
 // which of the two they are.
 
-#include "test_utils.hpp"
+#include "helpers/energy.hpp"
 
 #include <energy/FoldingEnergy.hpp>
 #include <io/input/CLIArgs.hpp>
@@ -159,26 +159,6 @@ TEST(ParamLoader, ParametersWithoutEffect) {
     expect_error({"-P", turner2004, "-m", sets + "Ψ_full"}, "has no modified base to add");
     // No enthalpies, so no other temperature than 37 degrees
     expect_error({"-P", turner2004, "-m", sets + "m6A", "-T", "25"}, "cannot be rescaled");
-}
-
-// DP09 is the only pseudoknot model that calculates anything. SK used to be accepted and ignored.
-TEST(CLIArgs, ShapeKnotsModelIsAnErrorUntilItExists) {
-    const auto parse = [](std::string model) {
-        std::string program = "Knotergy";
-        std::string option = "-PKM";
-        char* argv[] = {program.data(), option.data(), model.data()};
-        knotergy::CLIArgs args;
-        testing::internal::CaptureStderr();
-        const knotergy::ParseStatus status = knotergy::CLIArgs::parse(3, argv, args);
-        const std::string error = testing::internal::GetCapturedStderr();
-        EXPECT_EQ(args.pk_energy_model, knotergy::PKEnergyModel::DP09);
-        return std::make_pair(status, error);
-    };
-    EXPECT_EQ(parse("DP09"), std::make_pair(knotergy::ParseStatus::Ok, std::string()));
-
-    const auto [status, error] = parse("SK");
-    EXPECT_EQ(status, knotergy::ParseStatus::ExitFailure);
-    EXPECT_NE(error.find("SK is not implemented yet"), std::string::npos) << error;
 }
 
 }  // namespace

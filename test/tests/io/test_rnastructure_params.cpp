@@ -4,7 +4,7 @@
 // MatchesRNAstructureDataTables also compares them with an RNAstructure installation when
 // $DATAPATH (or $KNOTERGY_RNASTRUCTURE_DATA) names its data_tables folder.
 
-#include "test_utils.hpp"
+#include "helpers/energy.hpp"
 
 #include <RNAstructure/params/parameter_set.hpp>
 #include <io/parameters/RNAstructureParams.hpp>

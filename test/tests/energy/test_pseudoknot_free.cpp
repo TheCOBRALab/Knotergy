@@ -1,4 +1,4 @@
-#include "test_utils.hpp"
+#include "helpers/energy.hpp"
 
 // echo -e "AU\n()" | RNAeval
 TEST(NonPseudoKnottedEnergies, nonPK_small_Turner) {

@@ -7,22 +7,22 @@ include(GoogleTest)
 
 set(TEST_TARGET KnotergyTests)
 
-file(GLOB SOURCES
-    tests/*.cpp
-)
+# See "The test folder" in CONTRIBUTING.md
+file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS tests/*.cpp)
 
 add_executable(${TEST_TARGET} ${SOURCES})
 
 # These redo some of RNAstructure's arithmetic, so they follow the rule of external/RNAstructure: no
 # fused multiply-add.
-set_source_files_properties(tests/test_rnastructure.cpp tests/test_rnastructure_eval.cpp
-    PROPERTIES COMPILE_OPTIONS ${KNOTERGY_NO_FMA})
+file(GLOB RNASTRUCTURE_SOURCES tests/external/test_rnastructure_*.cpp)
+set_source_files_properties(${RNASTRUCTURE_SOURCES} PROPERTIES COMPILE_OPTIONS ${KNOTERGY_NO_FMA})
 
 target_link_libraries(${TEST_TARGET} PUBLIC
     gtest_main
     KnotergyLib
 )
-target_include_directories(${TEST_TARGET} PRIVATE ${CMAKE_SOURCE_DIR}/src)
+# For "helpers/..."
+target_include_directories(${TEST_TARGET} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
 
 # Conditionally apply sanitizers if in Debug mode (there are none for Windows)
 if(CMAKE_BUILD_TYPE STREQUAL "Debug" AND NOT WIN32)
@@ -49,28 +49,3 @@ add_test(NAME Program.FolderNameWithPsi
     COMMAND Knotergy -s GGACAAAAGUCC -r "((((....))))" -P "${CMAKE_SOURCE_DIR}/params/RNAstructure/Ψ")
 add_test(NAME Program.ParallelJobs
     COMMAND Knotergy -i "${CMAKE_SOURCE_DIR}/templates/sample_input.fa" -j 2)
-
-# Bit-for-bit comparison of the parameter loader with RNAstructure's own (see
-# tools/rnastructure_parity). Only built when it is given an RNAstructure source tree.
-set(KNOTERGY_RNASTRUCTURE_SOURCE "" CACHE PATH "RNAstructure source tree for the parity test")
-if(KNOTERGY_RNASTRUCTURE_SOURCE)
-    set(PARITY_DIR ${CMAKE_SOURCE_DIR}/tools/rnastructure_parity)
-
-    add_executable(knotergy_dump ${PARITY_DIR}/knotergy_dump.cpp)
-    target_link_libraries(knotergy_dump PRIVATE KnotergyLib)
-
-    add_executable(rnastructure_dump
-        ${PARITY_DIR}/rnastructure_dump.cpp
-        ${KNOTERGY_RNASTRUCTURE_SOURCE}/src/rna_library.cpp
-        ${KNOTERGY_RNASTRUCTURE_SOURCE}/src/common_utils.cpp)
-    target_include_directories(rnastructure_dump PRIVATE ${KNOTERGY_RNASTRUCTURE_SOURCE}/src)
-    target_compile_options(rnastructure_dump PRIVATE -w -O2)
-
-    add_test(NAME RNAstructureParity
-        COMMAND ${CMAKE_COMMAND}
-            -DRS_DUMP=$<TARGET_FILE:rnastructure_dump>
-            -DTR_DUMP=$<TARGET_FILE:knotergy_dump>
-            -DDATA=${KNOTERGY_RNASTRUCTURE_SOURCE}/data_tables
-            -DOUT=${CMAKE_CURRENT_BINARY_DIR}/parity
-            -P ${PARITY_DIR}/compare.cmake)
-endif()

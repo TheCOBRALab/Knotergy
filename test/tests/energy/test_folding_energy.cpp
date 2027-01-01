@@ -2,7 +2,7 @@
 // Knotergy's evaluator gives for the same loop (EnergyFunctions), whichever functions were
 // selected and whether or not the sequence has modified bases.
 
-#include "test_utils.hpp"
+#include "helpers/energy.hpp"
 
 #include <energy/EnergyFunctions.hpp>
 #include <energy/FoldingEnergy.hpp>

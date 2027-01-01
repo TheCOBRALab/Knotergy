@@ -122,6 +122,26 @@ src/energy/
 which is the only place that chooses between `vienna/` and `rnastructure/`. (`FoldingEnergy` chooses
 for itself, once, because it has to be fast.)
 
+### The test folder
+
+```
+test/
+├── CMakeLists.txt
+├── googletest/          GoogleTest (submodule)
+└── tests/
+    ├── energy/          Energies of whole structures and of single loops
+    ├── io/              Command line, input files and parameter files
+    ├── preprocessing/   Pair tables, closed regions and messages
+    ├── utils/           FileUtils
+    ├── external/        The code in external/, without the rest of Knotergy
+    ├── helpers/         Functions that several tests use
+    └── data/            Input files
+```
+
+A test goes to the folder that has the name of its code's folder in `src/`. Every `.cpp` in `tests/` is
+compiled, so a new one needs no change in CMake. Test files are found through `KNOTERGY_SOURCE_DIR`, not
+with a path that depends on the build folder.
+
 ### The external folder
 
 `external/ViennaRNA/` and `external/RNAstructure/` are the code taken from those two programs

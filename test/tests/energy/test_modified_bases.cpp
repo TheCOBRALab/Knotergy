@@ -1,4 +1,4 @@
-#include "test_utils.hpp"
+#include "helpers/energy.hpp"
 
 #include <energy/vienna/modified_bases/ModStack.hpp>
 
@@ -333,4 +333,15 @@ TEST(mod_nonpk, multiloop_child_dangle5_d3) {
     EXPECT_NEAR(d1, -4.71, 0.000005);
     EXPECT_NEAR(d2, -4.30, 0.000005);
     EXPECT_NEAR(d3, -5.21, 0.000005);
+}
+
+TEST(mod_pk, pk_in_multiloop) {
+    std::string sequence = "GAGGGA6AACCCAACGCAAAAGAGAAGCGUAAACUCUAC";
+    std::string structure = "(.(((....))).((((...[[[[..))))...]]]].)";
+    auto [d0, d1, d2, d3] = pipeline(sequence, structure);
+
+    EXPECT_NEAR(d0, 6.976, 0.000005);  // Turner 2004
+    EXPECT_NEAR(d1, 4.176, 0.000005);  // Turner 2004
+    EXPECT_NEAR(d2, 4.376, 0.000005);  // Turner 2004
+    EXPECT_NEAR(d3, 3.676, 0.000005);  // Turner 2004
 }

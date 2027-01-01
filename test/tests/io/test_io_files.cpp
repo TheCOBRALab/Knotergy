@@ -1,4 +1,4 @@
-#include "test_utils.hpp"
+#include "helpers/energy.hpp"
 
 namespace {
 
@@ -17,8 +17,7 @@ double pipeline(std::string input_file, std::string param_file,
 }
 
 TEST(IO_InputFile, tree_construction_overflow) {
-    const std::string input_file =
-        "../../test/tests/input_files/loop_tree_destructor_overflow_test.txt";
+    const std::string input_file = KNOTERGY_SOURCE_DIR "/test/tests/data/deeply_nested.fa";
 
     double turner_energy = pipeline(input_file, turner_file);
 

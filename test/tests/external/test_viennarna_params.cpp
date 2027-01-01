@@ -2,7 +2,7 @@
 // is loaded now, also when they were called with the same model details before another set was
 // loaded (vrna_params_dirty(), ViennaRNA 2.8.0), the G-quadruplex parameters have the values
 // of ViennaRNA 2.8.0, and the scaled tables are ViennaRNA's at other temperatures too.
-#include "test_files.hpp"
+#include "helpers/files.hpp"
 
 #include <ViennaRNA/model.hpp>
 #include <ViennaRNA/params/basic.hpp>
