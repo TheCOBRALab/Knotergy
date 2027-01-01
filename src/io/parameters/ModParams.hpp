@@ -170,6 +170,9 @@ class ModParams {
     /**
      * @brief Load modified base energy parameters from a file or directory.
      *
+     * In a directory, files with "default": false are left out: they have other values for a base
+     * that the directory already has. They are loaded when @p path names them.
+     *
      * @param path Path to a JSON file or directory containing modified base parameter files.
      * @return Vector of modified_base_param structures.
      */
@@ -184,10 +187,16 @@ class ModParams {
      */
     [[nodiscard]] static modified_base_param parse_modified_base_json(const std::string& jsonFile);
 
+    /// Every path, with load_modified_energy_parameters(). A later one replaces a base of an
+    /// earlier one.
     [[nodiscard]] static std::vector<modified_base_param> load_modified_params(
         const std::vector<std::string>& paths);
 
    private:
+    [[nodiscard]] static json read_json(const std::string& file);
+    [[nodiscard]] static modified_base_param parse_modified_base(const json& data,
+                                                                 const std::string& jsonFile);
+
     /**
      * @brief Warn if a required JSON key is missing.
      *

@@ -7,6 +7,7 @@
 #include <io/input/CLIArgs.hpp>
 #include <io/parameters/ParamLoader.hpp>
 
+#include <filesystem>
 #include <map>
 #include <string>
 #include <utility>
@@ -91,6 +92,34 @@ TEST(ParamLoader, ModifiedBasesHaveTheTypeOfTheParameters) {
     // M is m6A in one of them and m1Ψ in another, so it is neither.
     EXPECT_EQ(symbols(load({"-m", "-P", turner2004})),
               (Symbols{{"6", "A"}, {"P", "U"}, {"1", "U"}}));
+}
+
+// Two files for one base: -m uses the default one, and the other one when it is named.
+TEST(ParamLoader, FilesThatAreNotTheDefaultHaveToBeNamed) {
+    const std::string shabangu = mod_folder + "/rna_mod_pseudouridine_shabangu_parameters.json";
+    const auto name_of_p = [](const AllParams& params) {
+        return params.mp_.get_modified_base_param("P")->name();
+    };
+    EXPECT_EQ(name_of_p(load({"-m"})), "Pseudouridine (P)");
+    EXPECT_EQ(name_of_p(load({"-m", mod_folder})), "Pseudouridine (P)");
+    EXPECT_EQ(load({"-m", mod_folder}).mp_.size(), 8U);
+    EXPECT_EQ(name_of_p(load({"-m", shabangu})), "Pseudouridine, Shabangu et al. 2025 (P)");
+
+    // It replaces the default one
+    const AllParams both = load({"-m", "-m", shabangu});
+    EXPECT_EQ(name_of_p(both), "Pseudouridine, Shabangu et al. 2025 (P)");
+    EXPECT_EQ(both.mp_.size(), 8U);
+}
+
+TEST(ParamLoader, FolderWithTwoFilesForOneBase) {
+    const std::filesystem::path folder =
+        std::filesystem::temp_directory_path() / "knotergy_two_files_for_one_base";
+    std::filesystem::remove_all(folder);
+    std::filesystem::create_directory(folder);
+    std::filesystem::copy_file(m6A_json, folder / "a.json");
+    std::filesystem::copy_file(m6A_json, folder / "b.json");
+    expect_error({"-m", folder.string()}, "has two files for the modified base '6'");
+    std::filesystem::remove_all(folder);
 }
 
 // A set can have its modified base built in, like efn2 --alphabet m6A.

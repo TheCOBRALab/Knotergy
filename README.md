@@ -273,7 +273,9 @@ Without `-e`, no rounding is applied. Using `-e` without a value selects Banker'
 
 - `-m`, `--mod-params`  
   Modified base parameters of the same type as `-P` (ViennaRNA: file(s) or directory; RNAstructure: folder(s) of a set).
-  Without a value, all modified bases that come with Knotergy.
+  Without a value, all modified bases that come with Knotergy. Two files in `params/modified_bases/` have other values
+  for a base that is already there, Ψ (`rna_mod_pseudouridine_shabangu_parameters.json`) and m1Ψ
+  (`rna_mod_n1methylpseudouridine_kierzek_parameters.json`), and are only used when you name them: `-m -m <file>`.
 
 ---
 

@@ -87,7 +87,7 @@ pk_param ParamLoader::load_pseudoknot_params(const knotergy::CLIArgs& args) {
 }
 
 all_mod_params ParamLoader::load_modified_params(const knotergy::CLIArgs& args) {
-    // Where two files have the same base the last one wins, so the default ones go first.
+    // A later path replaces a base of an earlier one, so the default ones go first.
     std::vector<std::string> paths = args.mod_param_paths;
     if (args.load_default_mod_params) paths.insert(paths.begin(), default_mod_param_path());
     return knotergy::ModParams::load_modified_params(paths);
