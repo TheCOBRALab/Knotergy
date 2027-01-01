@@ -39,7 +39,7 @@ int ViennaFunctions::hairpin_energy(std::size_t i, std::size_t j, const std::str
     if (size <= 30 && vp.p->hairpin[size] == INF) {
         PRINT_WARNING("Hairpin loop size is too small (usually < 3). Infinite Energy. Pairing: " +
                       std::string(1, sequence[i]) + "-" + std::string(1, sequence[j]) +
-                      " i: " + std::to_string(i) + ", j: " + std::to_string(j));
+                      " i: " + std::to_string(i + 1) + ", j: " + std::to_string(j + 1));
         is_inf = true;
         return INF;
     }

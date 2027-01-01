@@ -298,41 +298,6 @@ Without `-e`, no rounding is applied. Using `-e` without a value selects Banker'
 
 ---
 
-## Using Knotergy in a folding program
-
-Knotergy can supply the loop energies of a program that predicts structures. In that program's
-`CMakeLists.txt`:
-
-```cmake
-include(FetchContent)
-FetchContent_Declare(Knotergy
-    GIT_REPOSITORY https://github.com/TheCOBRALab/Knotergy.git
-    GIT_TAG        main  # better: the tag of a release, v0.4.0 or later
-)
-FetchContent_MakeAvailable(Knotergy)
-target_link_libraries(MyProgram PRIVATE Knotergy::Knotergy)
-```
-
-Only the library is built then, without the executable and the tests. The program loads the
-parameters, names the energy models and hands over the sequence. `knotergy::FoldingEnergy`
-answers for the models that were selected and for the modified bases of the sequence:
-
-```c++
-#include <energy/FoldingEnergy.hpp>
-
-knotergy::AllParams params(vienna_params, rnastructure_params, mod_params, pk_params,
-                           knotergy::PKFreeEnergyModel::ViennaRNA2, knotergy::PKEnergyModel::DP09);
-knotergy::FoldingEnergy energy(sequence, params);
-if (energy.can_pair(i, j)) e = energy.hairpin(i, j);  // positions are 0-based
-```
-
-`src/energy/FoldingEnergy.hpp` describes its functions.
-
-Two limits for sequences with modified bases and ViennaRNA's parameters: `can_pair()` goes by the
-unmodified base, not by the `pairing_partners` in the JSON files, and folding can take several times
-longer than for an unmodified sequence.
-
-
 ## Benchmark data
 
 Because of their size, the datasets used to benchmark Knotergy are not stored in the repository. They are

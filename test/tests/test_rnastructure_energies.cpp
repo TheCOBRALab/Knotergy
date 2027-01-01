@@ -998,7 +998,7 @@ TEST(RNAstructureEnergies, UnknownSymbolsAreReported) {
         (void) knotergy::RNAstructureUtils::rnastructure_code(5, sequence, {}, rsp);
         FAIL();
     } catch (const knotergy::DetailedException& e) {
-        EXPECT_NE(std::string(e.what()).find("symbol: Z at position 5"), std::string::npos)
+        EXPECT_NE(std::string(e.what()).find("symbol: Z at position 6"), std::string::npos)
             << e.what();
     }
 }

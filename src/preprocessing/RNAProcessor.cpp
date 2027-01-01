@@ -139,6 +139,8 @@ std::vector<std::size_t> RNAProcessor::compute_pair_table(
 
     const std::size_t n = structure.size();
 
+    // Messages count from 1, like the energy breakdown (-v).
+
     // sequence and mod_sequence are optional inputs
     // If provided, it will check for valid base pairs, and warn for invalid pairs.
     const bool check_pairs = !unmodified_sequence.empty();
@@ -170,7 +172,7 @@ std::vector<std::size_t> RNAProcessor::compute_pair_table(
 
             if (stack.empty()) {
                 THROW_ERROR("Invalid RNA structure: bracket '" + std::string(1, structure[i]) +
-                            "' at index " + std::to_string(i) + " was never opened");
+                            "' at index " + std::to_string(i + 1) + " was never opened");
             }
 
             // get's the index of the opening bracket
@@ -189,7 +191,8 @@ std::vector<std::size_t> RNAProcessor::compute_pair_table(
                                         : std::string(1, unmodified_sequence[k]);
                 };
                 PRINT_WARNING("Base pair '" + base_at(j) + "' can't pair with '" + base_at(i) +
-                              "' at indices " + std::to_string(j) + ", " + std::to_string(i));
+                              "' at indices " + std::to_string(j + 1) + ", " +
+                              std::to_string(i + 1));
             }
 
             continue;
@@ -197,7 +200,7 @@ std::vector<std::size_t> RNAProcessor::compute_pair_table(
 
         // If we reach here, the character is invalid (not a dot or a recognized bracket)
         THROW_ERROR("Invalid RNA structure: invalid character '" + std::string(1, structure[i]) +
-                    "' at index " + std::to_string(i));
+                    "' at index " + std::to_string(i + 1));
     }
 
     // After processing, all stacks should be empty if the structure is well-formed
@@ -205,7 +208,7 @@ std::vector<std::size_t> RNAProcessor::compute_pair_table(
         if (!stacks[c].empty()) {
             THROW_ERROR("Invalid RNA structure: opening bracket '" +
                         std::string(1, static_cast<char>(c)) + "' at index " +
-                        std::to_string(stacks[c].back()) + " was not closed");
+                        std::to_string(stacks[c].back() + 1) + " was not closed");
         }
     }
 
@@ -320,7 +323,7 @@ std::string RNAProcessor::compute_unmodified_sequence(
             unmodified_sequence += *unmod_base_ptr;
         } else {
             THROW_ERROR("Base '" + std::string(mod_base) + "' at index " +
-                        std::to_string(unmodified_sequence.size()) +
+                        std::to_string(unmodified_sequence.size() + 1) +
                         " is not a valid base (not found in modified params and is not a standard "
                         "unmodified base)");
         }

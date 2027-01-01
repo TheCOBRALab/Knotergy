@@ -26,7 +26,7 @@ class RNAstructureUtils {
 
         // RNAstructure does not have a fallback for modified nucleotides, so check json first.
         THROW_ERROR("Unknown or ambiguous symbol: " + std::string(symbol) + " at position " +
-                    std::to_string(k));
+                    std::to_string(k + 1));
     }
 
     // RNAstructure marks a forbidden table entry with INFINITE_ENERGY (1400 kcal/mol) and adds it

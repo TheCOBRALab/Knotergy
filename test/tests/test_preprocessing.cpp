@@ -125,3 +125,31 @@ TEST(ProcessedRNAEntry, GetClosedRegions_HandlesComplexPseudoknot) {
         {0, 34}, {3, 8}, {6, 7}, {10, 27}, {29, 30}};
     EXPECT_EQ(processed_rna.get_closed_regions(), expected_closed_regions);
 }
+
+// Positions count from 1 for the user, as in the energy breakdown.
+TEST(RNAProcessor, MessagesCountFromOne) {
+    const knotergy::all_mod_params mp{
+        knotergy::ModParams::load_modified_energy_parameters(mod_folder)};
+    const auto message = [&](const std::string& sequence, const std::string& structure) {
+        testing::internal::CaptureStderr();
+        std::string error;
+        try {
+            (void) knotergy::RNAProcessor::process_rna(
+                knotergy::RNAEntry("test", sequence, structure), mp);
+        } catch (const knotergy::DetailedException& e) {
+            error = e.what();
+        }
+        return testing::internal::GetCapturedStderr() + error;
+    };
+    const auto expect = [&](const std::string& sequence, const std::string& structure,
+                            const std::string& part) {
+        const std::string text = message(sequence, structure);
+        EXPECT_NE(text.find(part), std::string::npos) << text;
+    };
+    expect("AAAAC", "(...)", "'A' can't pair with 'C' at indices 1, 5");
+    expect("GAAAC", "(..))", "bracket ')' at index 5 was never opened");
+    expect("GAAAC", "((..)", "opening bracket '(' at index 1 was not closed");
+    expect("GAAAC", "(.*.)", "invalid character '*' at index 3");
+    expect("XAAAC", "(...)", "Base 'X' at index 1 is not a valid base");
+    EXPECT_EQ(message("GAAAC", "(...)"), "");
+}
