@@ -1,6 +1,6 @@
 #include "test_utils.hpp"
 
-#include <energy/modified_bases/ModStack.hpp>
+#include <energy/vienna/modified_bases/ModStack.hpp>
 
 namespace {
 

@@ -1,4 +1,4 @@
-#include "energy/rna_structure/RNAstructureFunctions.hpp"
+#include "energy/rnastructure/RNAstructureFunctions.hpp"
 
 #include <RNAstructure/eval/hairpin.hpp>
 #include <RNAstructure/eval/internal.hpp>

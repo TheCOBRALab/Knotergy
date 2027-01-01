@@ -1,4 +1,5 @@
 #pragma once
+#include "energy/dangles/DangleModel.hpp"
 #include "io/parameters/AllParams.hpp"
 #include "io/parameters/ModParams.hpp"
 #include "io/parameters/PseudoknotParams.hpp"
@@ -8,8 +9,6 @@
 #include "preprocessing/ProcessedRNAEntry.hpp"
 
 namespace knotergy {
-
-enum class DangleModel;
 
 /// Adds two energies. INF, a loop that the parameters do not allow, stays INF.
 [[nodiscard]] inline constexpr int add_or_inf(int a, int b) {
@@ -82,15 +81,30 @@ class EnergyFunctions {
     /// --simple's penalty.
     [[nodiscard]] int multibranch_penalty(const LoopNode& node) const;
 
-    /// The whole loop with the dangle model of the parameters: LoopEnergy with -d, or with full
-    /// coaxial stacking for RNAstructure's parameters.
+    /**
+     * @brief The whole multibranch loop: its penalty, its helix ends and what stacks on them.
+     *
+     * Without @p dangles, the dangle model of the parameters: -d for ViennaRNA's, and always full
+     * coaxial stacking for RNAstructure's. INF if the parameters do not allow one of the helices.
+     */
     [[nodiscard]] int multibranch(const LoopNode& node, const ProcessedRNAEntry& pRNA) const;
+    [[nodiscard]] int multibranch(const LoopNode& node, const ProcessedRNAEntry& pRNA,
+                                  DangleModel dangles) const;
+
+    /// The whole external loop: its helix ends and what stacks on them. The dangle model and INF
+    /// are as in multibranch().
     [[nodiscard]] int external(const std::vector<LoopNode*>& children,
                                const ProcessedRNAEntry& pRNA) const;
+    [[nodiscard]] int external(const std::vector<LoopNode*>& children,
+                               const ProcessedRNAEntry& pRNA, DangleModel dangles) const;
 
    private:
     [[nodiscard]] bool uses_rnastructure() const;
     [[nodiscard]] DangleModel dangle_model() const;
+
+    /// terminal() of every branch of a loop. A pseudoknot has no helix end.
+    [[nodiscard]] int branch_terminals(const std::vector<LoopNode*>& children,
+                                       const ProcessedRNAEntry& pRNA) const;
 
     [[maybe_unused]] const AllParams& params_;
     const vrna_md_param& vp_;

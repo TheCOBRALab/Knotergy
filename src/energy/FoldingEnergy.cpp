@@ -1,10 +1,10 @@
 #include "energy/FoldingEnergy.hpp"
 
-#include "energy/modified_bases/ModBaseUtils.hpp"
-#include "energy/modified_bases/ModHairpin.hpp"
-#include "energy/modified_bases/ModInternal.hpp"
-#include "energy/rna_structure/RNAstructureUtils.hpp"
+#include "energy/rnastructure/RNAstructureUtils.hpp"
 #include "energy/vienna/ViennaUtils.hpp"
+#include "energy/vienna/modified_bases/ModBaseUtils.hpp"
+#include "energy/vienna/modified_bases/ModHairpin.hpp"
+#include "energy/vienna/modified_bases/ModInternal.hpp"
 #include "preprocessing/RNAProcessor.hpp"
 
 #include <RNAstructure/eval/exterior.hpp>

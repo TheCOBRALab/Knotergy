@@ -1,7 +1,7 @@
 #pragma once
 
-#include "energy/modified_bases/ModBaseUtils.hpp"
 #include "energy/vienna/ViennaFunctions.hpp"
+#include "energy/vienna/modified_bases/ModBaseUtils.hpp"
 
 namespace knotergy {
 class ModStack {

@@ -50,8 +50,7 @@ namespace knotergy {
  *   that stack on each other. efn2's other multibranch terms and its coaxial stacking depend on
  *   a loop as a whole, so no recursion over pairs of positions can minimize them. With dangle
  *   model 1, which is RNAstructure's rule, the result is the energy that
- *   RNAstructureFunctions::multibranch_energy and external_energy calculate with
- *   MultibranchRule::Simple and CoaxialStacking::Off.
+ *   EnergyFunctions::multibranch() and external() calculate with enf2Simple and DangleModel::D1.
  * - PKEnergyModel::DP09: its penalties (pk()) and its two multipliers (pk_stack(),
  *   pk_internal()). Hajdin's model is not a sum over the loops of a pseudoknot, so the
  *   constructor refuses it.

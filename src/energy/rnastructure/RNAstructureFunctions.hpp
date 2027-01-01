@@ -1,6 +1,6 @@
 #pragma once
 
-#include "energy/rna_structure/RNAstructureUtils.hpp"
+#include "energy/rnastructure/RNAstructureUtils.hpp"
 #include "io/parameters/RNAstructureParams.hpp"
 #include "loop_tree/LoopNode.hpp"
 #include "utils/common.hpp"

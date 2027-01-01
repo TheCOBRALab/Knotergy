@@ -1,6 +1,6 @@
 #include "ModInternal.hpp"
 
-#include "energy/modified_bases/ModStack.hpp"
+#include "energy/vienna/modified_bases/ModStack.hpp"
 #include "utils/common.hpp"
 
 // Modified-base corrections of internal loops, as in ViennaRNA (sc_PAIR_IL in

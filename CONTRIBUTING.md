@@ -89,3 +89,25 @@ and each node is a closed region. Nested closed regions are children of the pare
 These values are essential for the energy calculation.
 
 The tree is then fed into the the energyCalculator named ComputeEnergy to give us our desired energy value
+
+### The energy folder
+
+```
+src/energy/
+├── ComputeEnergy          Total energy of a structure: goes through the loop tree
+├── FoldingEnergy          The same energies for a program that predicts structures (HFold)
+├── EnergyFunctions        Energy of every loop, with whichever parameters were loaded
+├── dangles/
+│   ├── DangleModel        The dangle models (-d)
+│   ├── DangleEnergy       What stacks on the helices of an external or multibranch loop
+│   └── RNAevalDangle3     RNAeval's version of it for -d 3 in multibranch loops
+├── pseudoknots/
+│   └── DirksPierce2009    The pseudoknot energy model
+├── rnastructure/          Energies from RNAstructure's (efn2's) tables
+└── vienna/                Energies from ViennaRNA's parameter files
+    └── modified_bases/    Corrections for modified bases (JSON files)
+```
+
+`dangles/` and `pseudoknots/` do not know which parameters were loaded. They ask `EnergyFunctions`,
+which is the only place that chooses between `vienna/` and `rnastructure/`. (`FoldingEnergy` chooses
+for itself, once, because it has to be fast.)

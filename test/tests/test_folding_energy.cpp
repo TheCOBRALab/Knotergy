@@ -6,7 +6,7 @@
 
 #include <energy/EnergyFunctions.hpp>
 #include <energy/FoldingEnergy.hpp>
-#include <energy/rna_structure/RNAstructureUtils.hpp>
+#include <energy/rnastructure/RNAstructureUtils.hpp>
 #include <energy/vienna/ViennaUtils.hpp>
 #include <io/parameters/AllParams.hpp>
 

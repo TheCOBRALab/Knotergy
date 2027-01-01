@@ -1,12 +1,12 @@
 #include "energy/EnergyFunctions.hpp"
 
-#include "energy/LoopEnergy.hpp"
-#include "energy/modified_bases/ModBaseUtils.hpp"
-#include "energy/modified_bases/ModHairpin.hpp"
-#include "energy/modified_bases/ModInternal.hpp"
-#include "energy/modified_bases/ModStack.hpp"
-#include "energy/rna_structure/RNAstructureFunctions.hpp"
+#include "energy/dangles/DangleEnergy.hpp"
+#include "energy/rnastructure/RNAstructureFunctions.hpp"
 #include "energy/vienna/ViennaFunctions.hpp"
+#include "energy/vienna/modified_bases/ModBaseUtils.hpp"
+#include "energy/vienna/modified_bases/ModHairpin.hpp"
+#include "energy/vienna/modified_bases/ModInternal.hpp"
+#include "energy/vienna/modified_bases/ModStack.hpp"
 #include "utils/common.hpp"
 
 namespace knotergy {
@@ -204,11 +204,48 @@ DangleModel EnergyFunctions::dangle_model() const {
 }
 
 int EnergyFunctions::multibranch(const LoopNode& node, const ProcessedRNAEntry& pRNA) const {
-    return LoopEnergy::multibranch(node, pRNA, dangle_model(), *this);
+    return multibranch(node, pRNA, dangle_model());
+}
+
+int EnergyFunctions::multibranch(const LoopNode& node, const ProcessedRNAEntry& pRNA,
+                                 const DangleModel dangles) const {
+    const std::string& sequence = pRNA.get_sequence();
+    if (node.loop_type != LoopType::Multibranch || node.children.empty() ||
+        node.end <= node.begin || node.end >= sequence.size()) {
+        THROW_ERROR("Not a multibranch loop: begin = " + std::to_string(node.begin) +
+                    ", end = " + std::to_string(node.end));
+    }
+
+    const int stacking = DangleEnergy::multibranch(node, pRNA, dangles, *this);
+    const int energy = add_or_inf(multibranch_penalty(node), stacking);
+    // RNAeval has no terminal penalties in multibranch loops with -d 3
+    if (dangles == DangleModel::D3) return energy;
+
+    const bool is_closing = true;
+    const int closing_terminal =
+        terminal(node.begin, node.end, sequence, pRNA.get_modified_sequence(), is_closing);
+    return add_or_inf(energy, add_or_inf(closing_terminal, branch_terminals(node.children, pRNA)));
 }
 
 int EnergyFunctions::external(const std::vector<LoopNode*>& children,
                               const ProcessedRNAEntry& pRNA) const {
-    return LoopEnergy::external(children, pRNA, dangle_model(), *this);
+    return external(children, pRNA, dangle_model());
+}
+
+int EnergyFunctions::external(const std::vector<LoopNode*>& children, const ProcessedRNAEntry& pRNA,
+                              const DangleModel dangles) const {
+    const int stacking = DangleEnergy::external(children, pRNA, dangles, *this);
+    return add_or_inf(branch_terminals(children, pRNA), stacking);
+}
+
+int EnergyFunctions::branch_terminals(const std::vector<LoopNode*>& children,
+                                      const ProcessedRNAEntry& pRNA) const {
+    int energy = 0;
+    for (const LoopNode* child : children) {
+        if (child->loop_type == LoopType::Pseudoknot) continue;
+        energy = add_or_inf(energy, terminal(child->begin, child->end, pRNA.get_sequence(),
+                                             pRNA.get_modified_sequence()));
+    }
+    return energy;
 }
 }  // namespace knotergy

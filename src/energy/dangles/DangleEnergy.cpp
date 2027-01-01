@@ -1,6 +1,6 @@
-#include "energy/LoopEnergy.hpp"
+#include "energy/dangles/DangleEnergy.hpp"
 
-#include "energy/dangles/CoaxialStacking.hpp"
+#include "energy/dangles/RNAevalDangle3.hpp"
 #include "utils/common.hpp"
 
 #include <algorithm>
@@ -39,9 +39,6 @@ class HelixEnergies {
           mod_sequence_(pRNA.get_modified_sequence()),
           is_external_(is_external) {}
 
-    int terminal(const Step& h) const {
-        return functions_.terminal(h.i, h.j, sequence_, mod_sequence_, h.is_closing);
-    }
     int dangle5(const Step& h) const {
         return functions_.d5(h.i, h.j, sequence_, mod_sequence_, h.is_closing);
     }
@@ -214,76 +211,47 @@ int lowest_stacking_energy(const std::vector<Step>& loop, bool is_circle, bool c
     return lowest;
 }
 
-int terminal_energy(const std::vector<Step>& loop, const HelixEnergies& energies) {
-    int energy = 0;
-    for (const Step& h : loop) {
-        if (h.type == Step::Type::Helix) energy = add_or_inf(energy, energies.terminal(h));
+// To add a dangle model: DangleModel.hpp, here, and the numbers that CLIArgs::validate() allows
+int stacking_energy(const std::vector<Step>& loop, bool is_circle, std::size_t sequence_size,
+                    DangleModel dangles, const HelixEnergies& energies) {
+    switch (dangles) {
+        case DangleModel::D0: return 0;
+        case DangleModel::D1:
+        case DangleModel::D3:  // only external loops, where RNAeval has no coaxial stacking
+            return lowest_stacking_energy(loop, is_circle, false, energies);
+        case DangleModel::D2: return both_sides_energy(loop, sequence_size, energies);
+        case DangleModel::D4: return lowest_stacking_energy(loop, is_circle, true, energies);
     }
-    return energy;
+    THROW_ERROR("Invalid dangle model: " + std::to_string(static_cast<int>(dangles)));
 }
 
 }  // namespace
 
-int LoopEnergy::external(const std::vector<LoopNode*>& children, const ProcessedRNAEntry& pRNA,
-                         DangleModel dangles, const EnergyFunctions& functions) {
+int DangleEnergy::external(const std::vector<LoopNode*>& children, const ProcessedRNAEntry& pRNA,
+                           DangleModel dangles, const EnergyFunctions& functions) {
     const bool is_circle = false;
     const bool is_external = true;
     const std::size_t sequence_size = pRNA.get_sequence().size();
 
     const std::vector<Step> loop = walk(children, 0, sequence_size);
     const HelixEnergies energies(functions, pRNA, is_external);
-    const int terminal = terminal_energy(loop, energies);
-
-    switch (dangles) {
-        case DangleModel::D0: return terminal;
-        case DangleModel::D1:
-        case DangleModel::D3:  // no coaxial stacking in external loops, like RNAeval
-            return add_or_inf(terminal, lowest_stacking_energy(loop, is_circle, false, energies));
-        case DangleModel::D2:
-            return add_or_inf(terminal, both_sides_energy(loop, sequence_size, energies));
-        case DangleModel::D4:
-            return add_or_inf(terminal, lowest_stacking_energy(loop, is_circle, true, energies));
-    }
-    THROW_ERROR("Invalid dangle model: " + std::to_string(static_cast<int>(dangles)));
+    return stacking_energy(loop, is_circle, sequence_size, dangles, energies);
 }
 
-int LoopEnergy::multibranch(const LoopNode& node, const ProcessedRNAEntry& pRNA,
-                            DangleModel dangles, const EnergyFunctions& functions) {
-    const std::size_t sequence_size = pRNA.get_sequence().size();
-    if (node.loop_type != LoopType::Multibranch || node.children.empty() ||
-        node.end <= node.begin || node.end >= sequence_size) {
-        THROW_ERROR("Not a multibranch loop: begin = " + std::to_string(node.begin) +
-                    ", end = " + std::to_string(node.end));
-    }
-
-    const int penalty = functions.multibranch_penalty(node);
-    if (dangles == DangleModel::D3) {
-        // Like RNAeval, without the terminal penalties of the helices
-        return add_or_inf(penalty,
-                          CoaxialStacking::get_multibranch_dangle_3(node, pRNA, functions));
-    }
+int DangleEnergy::multibranch(const LoopNode& node, const ProcessedRNAEntry& pRNA,
+                              DangleModel dangles, const EnergyFunctions& functions) {
+    if (dangles == DangleModel::D3) return RNAevalDangle3::multibranch(node, pRNA, functions);
 
     const bool is_circle = true;
     const bool is_external = false;
     const bool is_closing = true;
+    const std::size_t sequence_size = pRNA.get_sequence().size();
 
     std::vector<Step> loop = walk(node.children, node.begin + 1, node.end);
     // The loop is a circle, so it does not matter that the closing pair comes last
     loop.push_back({Step::Type::Helix, node.begin, node.end, is_closing});
     const HelixEnergies energies(functions, pRNA, is_external);
-    const int helices = add_or_inf(penalty, terminal_energy(loop, energies));
-
-    switch (dangles) {
-        case DangleModel::D0: return helices;
-        case DangleModel::D1:
-            return add_or_inf(helices, lowest_stacking_energy(loop, is_circle, false, energies));
-        case DangleModel::D2:
-            return add_or_inf(helices, both_sides_energy(loop, sequence_size, energies));
-        case DangleModel::D3: break;  // done above
-        case DangleModel::D4:
-            return add_or_inf(helices, lowest_stacking_energy(loop, is_circle, true, energies));
-    }
-    THROW_ERROR("Invalid dangle model: " + std::to_string(static_cast<int>(dangles)));
+    return stacking_energy(loop, is_circle, sequence_size, dangles, energies);
 }
 
 }  // namespace knotergy

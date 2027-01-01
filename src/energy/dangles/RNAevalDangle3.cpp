@@ -1,11 +1,34 @@
-#include "CoaxialStacking.hpp"
+#include "energy/dangles/RNAevalDangle3.hpp"
+
+#include "utils/common.hpp"
+
+#include <algorithm>
+#include <string>
+#include <string_view>
+#include <vector>
 
 namespace knotergy {
 
+namespace {
+
+struct MultiloopStem {
+    std::size_t begin = NULL_INDEX;  // Pairing base encountered while walking the multiloop
+    std::size_t end = NULL_INDEX;    // Its pairing partner
+    std::size_t prev_end =
+        NULL_INDEX;  // The end of the previous stem in the walk, used for checking contiguity
+    bool is_pseudoknot = false;
+
+    // Actual dangles
+    int dangle5 = 0;  // Energy of 5' dangle for this stem
+    int dangle3 = 0;  // Energy of 3' dangle for this stem
+
+    // The initial 5' dangle energy (only first child and closing pair)
+    int initial_ld5 = NULL_ENERGY;
+};
+
 // applies to closing pair and first child
-int CoaxialStacking::compute_initial_ld5_for_d3(const MultiloopStem& stem,
-                                                const ProcessedRNAEntry& pRNA,
-                                                const EnergyFunctions& functions) {
+int compute_initial_ld5_for_d3(const MultiloopStem& stem, const ProcessedRNAEntry& pRNA,
+                               const EnergyFunctions& functions) {
     const std::vector<std::size_t>& pair_table = pRNA.get_pair_table();
     const std::string& sequence = pRNA.get_sequence();
     const std::vector<std::string_view>& mod_sequence = pRNA.get_modified_sequence();
@@ -45,8 +68,9 @@ int CoaxialStacking::compute_initial_ld5_for_d3(const MultiloopStem& stem,
     return ld5;
 }
 
-std::vector<MultiloopStem> CoaxialStacking::populate_multiloop_stems(
-    const LoopNode& node, const ProcessedRNAEntry& pRNA, const EnergyFunctions& functions) {
+std::vector<MultiloopStem> populate_multiloop_stems(const LoopNode& node,
+                                                    const ProcessedRNAEntry& pRNA,
+                                                    const EnergyFunctions& functions) {
     std::vector<MultiloopStem> stems;
     stems.reserve(node.children.size() + 1);
 
@@ -79,10 +103,9 @@ std::vector<MultiloopStem> CoaxialStacking::populate_multiloop_stems(
     return stems;
 }
 
-int CoaxialStacking::walk_multiloop_d3_from_start(const ProcessedRNAEntry& pRNA,
-                                                  std::size_t start_prev,
-                                                  const std::vector<MultiloopStem>& stems,
-                                                  const EnergyFunctions& functions) {
+int walk_multiloop_d3_from_start(const ProcessedRNAEntry& pRNA, std::size_t start_prev,
+                                 const std::vector<MultiloopStem>& stems,
+                                 const EnergyFunctions& functions) {
     const std::string& sequence = pRNA.get_sequence();
     const std::vector<std::string_view>& mod_sequence = pRNA.get_modified_sequence();
     const std::size_t stem_count = stems.size();
@@ -184,14 +207,16 @@ int CoaxialStacking::walk_multiloop_d3_from_start(const ProcessedRNAEntry& pRNA,
     return energy;
 }
 
+}  // namespace
+
 // I disagree with ViennaRNA's implementation of coaxial stacking. I'll likely re-write this
 // entire file. Pseudoknots aren't properly handled, but this is a good start.
 // Will fix in the re-write of the coaxial stacking code.
 // For now, this is a direct translation of ViennaRNA's d3 multiloop walk.
-int CoaxialStacking::get_multibranch_dangle_3([[maybe_unused]] const LoopNode& node,
-                                              const std::vector<MultiloopStem>& stems,
-                                              const ProcessedRNAEntry& pRNA,
-                                              const EnergyFunctions& functions) {
+int RNAevalDangle3::multibranch(const LoopNode& node, const ProcessedRNAEntry& pRNA,
+                                const EnergyFunctions& functions) {
+    const std::vector<MultiloopStem> stems = populate_multiloop_stems(node, pRNA, functions);
+
     // First walk:
     // start from the multiloop closing pair. This disallows stacking of the
     // last child back into the closing pair at the final edge of this walk.
@@ -206,11 +231,5 @@ int CoaxialStacking::get_multibranch_dangle_3([[maybe_unused]] const LoopNode& n
 
     return best;
 }
-
-int CoaxialStacking::get_multibranch_dangle_3(const LoopNode& node, const ProcessedRNAEntry& pRNA,
-                                              const EnergyFunctions& functions) {
-    std::vector<MultiloopStem> stems = populate_multiloop_stems(node, pRNA, functions);
-    return get_multibranch_dangle_3(node, stems, pRNA, functions);
-};
 
 }  // namespace knotergy
