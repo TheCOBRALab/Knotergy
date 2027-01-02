@@ -203,13 +203,10 @@ ParseStatus CLIArgs::parse(int argc, char** argv, CLIArgs& out) {
         } else if (arg == "-EM" || arg == "--EnergyModel") {
             std::string model;
             if (!take_value(i, argc, argv, model)) return ParseStatus::ExitFailure;
-            out.pk_free_energy_model_explicitly_set = true;
-            if (model == "VR") {
-                out.pk_free_energy_model = PKFreeEnergyModel::ViennaRNA2;
-            } else if (model == "RS") {
-                out.pk_free_energy_model = PKFreeEnergyModel::efn2;
-            } else {
-                std::cerr << ERROR << " Unknown energy model: " << model << '\n';
+            try {
+                out.set_energy_model(model);
+            } catch (const std::exception& e) {
+                std::cerr << ERROR << " " << e.what() << '\n';
                 return ParseStatus::ExitFailure;
             }
 
@@ -307,33 +304,16 @@ bool CLIArgs::validate() const {
         return false;
     }
 
-    if (!pk_free_param_path.empty() && !FileUtils::file_exists(pk_free_param_path)) {
-        std::cerr << ERROR << " Parameter file not found: " << pk_free_param_path << '\n';
-        return false;
-    }
-
-    for (const std::string& mod_path : mod_param_paths) {
-        if (!FileUtils::file_exists(mod_path)) {
-            std::cerr << ERROR << " Modified bases parameter path not found: " << mod_path << '\n';
-            return false;
-        }
-    }
-
     if (structure.length() > MAX_STRUCTURE_LENGTH) {
         std::cerr << ERROR << " Structure length exceeds maximum allowed size of "
                   << MAX_STRUCTURE_LENGTH << "\n";
         return false;
     }
 
-    if (dangle < 0 || dangle > 4) {
-        std::cerr << ERROR << " Invalid dangle value: " << dangle
-                  << ". Dangle must be between 0 and 4.\n";
-        return false;
-    }
-
-    if (round_value < 0 || round_value > 5) {
-        std::cerr << ERROR << " Invalid round value: " << round_value
-                  << ". Round must be between 0 and 5.\n";
+    try {
+        check();
+    } catch (const std::exception& e) {
+        std::cerr << ERROR << " " << e.what() << '\n';
         return false;
     }
 

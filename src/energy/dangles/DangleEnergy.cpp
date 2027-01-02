@@ -214,7 +214,7 @@ int lowest_stacking_energy(const std::vector<Step>& loop, bool is_external, bool
     return lowest;
 }
 
-// To add a dangle model: DangleModel.hpp, here, and the numbers that CLIArgs::validate() allows
+// To add a dangle model: DangleModel.hpp, here, and the numbers that ParamOptions::check() allows
 int stacking_energy(const std::vector<Step>& loop, bool is_external, std::size_t sequence_size,
                     DangleModel dangles, const HelixEnergies& energies) {
     switch (dangles) {

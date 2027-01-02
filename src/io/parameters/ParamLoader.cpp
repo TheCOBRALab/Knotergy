@@ -16,7 +16,7 @@ namespace knotergy {
 namespace {
 
 // RNAstructure's parameters are a folder and ViennaRNA's a file. Without -P, -EM decides.
-PKFreeEnergyModel find_energy_model(const CLIArgs& args) {
+PKFreeEnergyModel find_energy_model(const ParamOptions& args) {
     const PKFreeEnergyModel model = args.pk_free_energy_model;
     if (args.pk_free_param_path.empty()) return model;
 
@@ -44,7 +44,7 @@ bool has_modified_base(const rnastructure::Alphabet& alphabet) {
 
 }  // namespace
 
-vrna_md_param ParamLoader::load_vienna_params(const knotergy::CLIArgs& args) {
+vrna_md_param ParamLoader::load_vienna_params(const ParamOptions& args) {
     const std::string& path = args.pk_free_param_path;
     if (FileUtils::is_file(path) && !FileUtils::has_vienna_header(path)) {
         THROW_ERROR("\"" + path +
@@ -55,7 +55,7 @@ vrna_md_param ParamLoader::load_vienna_params(const knotergy::CLIArgs& args) {
         args.pk_free_param_path, args.dangle, args.temperature, args.salt, args.disable_cache);
 }
 
-rnastructure_param ParamLoader::load_rnastructure_params(const knotergy::CLIArgs& args) {
+rnastructure_param ParamLoader::load_rnastructure_params(const ParamOptions& args) {
     rnastructure::LoadOptions options;
     options.data_directory = args.pk_free_param_path;  // empty: turner2004
     options.temperature = args.temperature + rnastructure::kCelsiusToKelvin;
@@ -82,18 +82,19 @@ rnastructure_param ParamLoader::load_rnastructure_params(const knotergy::CLIArgs
     return knotergy::RNAstructureParams::load(options);
 }
 
-pk_param ParamLoader::load_pseudoknot_params(const knotergy::CLIArgs& args) {
+pk_param ParamLoader::load_pseudoknot_params(const ParamOptions& args) {
     return knotergy::PseudoknotParams::load_pk_param(args.pseudo_param_path, args.round_method());
 }
 
-all_mod_params ParamLoader::load_modified_params(const knotergy::CLIArgs& args) {
+all_mod_params ParamLoader::load_modified_params(const ParamOptions& args) {
     // A later path replaces a base of an earlier one, so the default ones go first.
     std::vector<std::string> paths = args.mod_param_paths;
     if (args.load_default_mod_params) paths.insert(paths.begin(), default_mod_param_path());
     return knotergy::ModParams::load_modified_params(paths);
 }
 
-AllParams ParamLoader::load_all_params(const knotergy::CLIArgs& args) {
+AllParams ParamLoader::load_all_params(const ParamOptions& args) {
+    args.check();
     const PKFreeEnergyModel model = find_energy_model(args);
     switch (model) {
         case PKFreeEnergyModel::ViennaRNA2:

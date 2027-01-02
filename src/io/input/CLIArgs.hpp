@@ -1,7 +1,7 @@
 #pragma once
 
 #include "io/output/EnergyBreakdown.hpp"
-#include "io/parameters/AllParams.hpp"
+#include "io/parameters/ParamOptions.hpp"
 #include "preprocessing/RNAProcessor.hpp"
 #include "utils/common.hpp"
 
@@ -18,33 +18,17 @@ enum class ParseStatus {
 };
 
 // Every setting Knotergy takes from the command line.
-struct CLIArgs {
+// Settings for the parameters are in ParamOptions.
+struct CLIArgs : ParamOptions {
     // Input.
     std::string sequence;
     std::string structure;
     std::string input_file;
 
-    // Parameter files.
-    std::string pk_free_param_path;
-    std::string pseudo_param_path = default_pk_param_path();
-    std::vector<std::string> mod_param_paths;
-    bool load_default_mod_params = false;  // True when -m is given with no path.
-
-    // Energy model.
-    double temperature = 37.0;  // Celsius.
-    double salt = 1.021;        // M
-    int dangle = 2;
-    int round_value = 0;  // 0 means no rounding; see RoundMethod.
-    int jobs = 1;         // Number of parallel jobs to run. Default is 1
-    PKFreeEnergyModel pk_free_energy_model = PKFreeEnergyModel::ViennaRNA2;
-    PKEnergyModel pk_energy_model = PKEnergyModel::DP09;
-    bool pk_free_energy_model_explicitly_set = false;
-    bool pk_energy_model_explicitly_set = false;
-
     // Behaviour.
+    int jobs = 1;  // Number of parallel jobs to run. Default is 1
     VerbosityLevel verbosity = VerbosityLevel::Quiet;
     bool show_input = false;
-    bool disable_cache = false;
     Convert convert = Convert::None;  // U to T or T to U
 
     // Reads argv into `out`. Problems are reported on stderr, so the caller
@@ -58,8 +42,6 @@ struct CLIArgs {
     // Checks that referenced files exist and numeric options are in range.
     // Reports on stderr and returns false when something is wrong.
     bool validate() const;
-
-    RoundMethod round_method() const { return static_cast<RoundMethod>(round_value); }
 };
 
 // Prints the usage block to stdout.

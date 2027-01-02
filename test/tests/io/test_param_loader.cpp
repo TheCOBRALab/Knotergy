@@ -53,6 +53,32 @@ Symbols symbols(const AllParams& params) {
     return out;
 }
 
+// A program that uses Knotergy sets the options itself and has no command line to validate.
+TEST(ParamLoader, OptionsWithoutACommandLine) {
+    knotergy::ParamOptions options;
+    EXPECT_EQ(knotergy::ParamLoader::load_all_params(options).pk_free_energy_model_,
+              PKFreeEnergyModel::ViennaRNA2);
+    options.set_energy_model("RS");
+    options.temperature = 25;
+    EXPECT_EQ(knotergy::ParamLoader::load_all_params(options).pk_free_energy_model_,
+              PKFreeEnergyModel::efn2);
+    EXPECT_THROW(options.set_energy_model("XX"), knotergy::DetailedException);
+
+    const auto expect_error = [](const knotergy::ParamOptions& wrong) {
+        EXPECT_THROW((void) knotergy::ParamLoader::load_all_params(wrong),
+                     knotergy::DetailedException);
+    };
+    knotergy::ParamOptions no_file;  // was replaced by the default parameters without a word
+    no_file.pk_free_param_path = "does_not_exist.par";
+    expect_error(no_file);
+    knotergy::ParamOptions no_mod_file;
+    no_mod_file.mod_param_paths = {"does_not_exist.json"};
+    expect_error(no_mod_file);
+    knotergy::ParamOptions no_rounding_method;
+    no_rounding_method.round_value = 9;
+    expect_error(no_rounding_method);
+}
+
 TEST(ParamLoader, FileIsViennaRNA) {
     const AllParams params = load({"-P", turner_file, "-d", "1", "-T", "25"});
     EXPECT_EQ(params.pk_free_energy_model_, PKFreeEnergyModel::ViennaRNA2);
